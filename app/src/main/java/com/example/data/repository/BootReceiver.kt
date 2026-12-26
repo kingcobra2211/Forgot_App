@@ -19,8 +19,12 @@ class BootReceiver : BroadcastReceiver() {
                     val scheduler = ReminderScheduler(context)
                     val activeMemories = db.memoryDao().getActiveMemories().first()
                     activeMemories.forEach { memoryWithDetails ->
-                        if (memoryWithDetails.memory.reminderDate != null) {
-                            scheduler.schedule(memoryWithDetails.memory)
+                        val memory = memoryWithDetails.memory
+                        if (memory.reminderDate != null || memory.category.equals("Medicine", ignoreCase = true)) {
+                            val nextTime = scheduler.schedule(memory, medicineDetail = memoryWithDetails.medicineDetail)
+                            if (nextTime != null && nextTime != memory.reminderDate) {
+                                db.memoryDao().updateMemory(memory.copy(reminderDate = nextTime))
+                            }
                         }
                     }
                 } catch (e: Exception) {

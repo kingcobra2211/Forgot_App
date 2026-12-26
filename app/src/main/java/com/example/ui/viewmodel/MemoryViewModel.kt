@@ -14,9 +14,12 @@ import com.example.ui.utils.LanguageUtils
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 class MemoryViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -63,7 +66,6 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
             initialValue = emptyList()
         )
 
-        // Auto delete trash older than 30 days on launch
         performTrashCleanup()
         rescheduleReminders()
     }
@@ -121,15 +123,24 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
 
     fun saveMemory(memory: Memory, detail: Any? = null, isDaily: Boolean = false) {
         viewModelScope.launch {
-            val savedMemory = repository.saveMemoryWithDetails(memory, detail)
-            reminderScheduler.schedule(savedMemory, isDaily = isDaily)
+            val previous = memory.id.takeIf { it != 0 }?.let { repository.getMemoryById(it) }
+            val savedMemory = repository.saveMemoryWithDetails(
+                memory.copy(isDailyReminder = isDaily || memory.isDailyReminder),
+                detail
+            )
+            val savedDetails = repository.getMemoryById(savedMemory.id)
+            val oldPaths = previous?.attachmentPaths().orEmpty()
+            val newPaths = savedDetails?.attachmentPaths().orEmpty()
+            cleanupOrphanAttachments(oldPaths - newPaths)
+            scheduleMemory(savedMemory)
         }
     }
 
     fun updateMemory(memory: Memory, isDaily: Boolean = false) {
         viewModelScope.launch {
-            repository.updateMemory(memory)
-            reminderScheduler.schedule(memory, isDaily = isDaily)
+            val updated = memory.copy(isDailyReminder = isDaily || memory.isDailyReminder)
+            repository.updateMemory(updated)
+            scheduleMemory(updated)
         }
     }
 
@@ -161,7 +172,7 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val restoredMemory = memory.copy(status = "Active", updatedDate = System.currentTimeMillis())
             repository.updateMemory(restoredMemory)
-            reminderScheduler.schedule(restoredMemory)
+            scheduleMemory(restoredMemory)
         }
     }
 
@@ -188,153 +199,145 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
                 updatedDate = System.currentTimeMillis()
             )
             repository.updateMemory(restoredMemory)
-            reminderScheduler.schedule(restoredMemory)
+            scheduleMemory(restoredMemory)
         }
     }
 
     fun deleteMemoryPermanently(memory: Memory) {
         viewModelScope.launch {
+            val paths = repository.getMemoryById(memory.id)?.attachmentPaths().orEmpty()
             repository.deleteMemory(memory)
             reminderScheduler.cancel(memory.id)
+            cleanupOrphanAttachments(paths)
+        }
+    }
+
+    fun updateMoneySettlement(moneyDetail: MoneyDetail, isPaid: Boolean) {
+        viewModelScope.launch {
+            repository.updateMoneyDetail(moneyDetail.copy(status = if (isPaid) "Returned" else "Pending"))
         }
     }
 
     fun emptyTrash() {
         viewModelScope.launch {
-            trashMemories.value.forEach { reminderScheduler.cancel(it.memory.id) }
+            val trash = repository.trashMemories.first()
+            val paths = trash.flatMap { it.attachmentPaths() }.toSet()
+            trash.forEach { reminderScheduler.cancel(it.memory.id) }
             repository.emptyTrash()
+            cleanupOrphanAttachments(paths)
         }
     }
 
-    // Auto-deletes trash memories older than 30 days
     private fun performTrashCleanup() {
         viewModelScope.launch {
             val thirtyDaysAgo = System.currentTimeMillis() - 30 * 24 * 60 * 60 * 1000L
-            trashMemories.first().forEach { memoryWithDetails ->
+            val expired = repository.trashMemories.first().filter { item ->
+                item.memory.trashDate?.let { it < thirtyDaysAgo } == true
+            }
+            expired.forEach { memoryWithDetails ->
                 val memory = memoryWithDetails.memory
-                if (memory.trashDate != null && memory.trashDate < thirtyDaysAgo) {
-                    repository.deleteMemory(memory)
-                    reminderScheduler.cancel(memory.id)
-                }
+                repository.deleteMemory(memory)
+                reminderScheduler.cancel(memory.id)
             }
+            cleanupOrphanAttachments(expired.flatMap { it.attachmentPaths() }.toSet())
         }
     }
 
-data class BackupPayload(
-    val memoryWithDetails: MemoryWithDetails,
-    val photoBase64: String? = null,
-    val voiceBase64: String? = null
-)
+    data class BackupAttachment(val path: String, val base64: String)
 
-    // Export memories and all attachments (photos & voice notes) as a local JSON string
-    fun exportBackup(): String? {
-        return try {
-            val context = getApplication<Application>()
-            val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
-            val listType = Types.newParameterizedType(List::class.java, BackupPayload::class.java)
-            val adapter = moshi.adapter<List<BackupPayload>>(listType)
+    data class BackupPayload(
+        val memoryWithDetails: MemoryWithDetails,
+        val photoBase64: String? = null,
+        val voiceBase64: String? = null,
+        val attachments: List<BackupAttachment> = emptyList()
+    )
 
-            // Let's export active, archived and trash memories
-            val allList = mutableListOf<MemoryWithDetails>()
-            allList.addAll(activeMemories.value)
-            allList.addAll(archivedMemories.value)
-            allList.addAll(trashMemories.value)
-
-            val maxFileSizeBytes = 8 * 1024 * 1024L // 8 MB safety limit per file for JSON base64
-            val payloadList = allList.map { item ->
-                var photoB64: String? = null
-                var voiceB64: String? = null
-                val photoPathToExport = item.memory.photoPath
-                    ?: item.parkingDetail?.photoPath
-                    ?: item.moneyDetail?.receiptPhotoPath
-                    ?: item.documentDetail?.photoPath
-                    ?: item.medicineDetail?.prescriptionPhotoPath
-                    ?: item.placeDetail?.photoPath
-                    ?: item.wishlistDetail?.photoPath
-
-                val photoFile = photoPathToExport?.let { File(it) }
-                if (photoFile != null && photoFile.exists() && photoFile.length() <= maxFileSizeBytes) {
-                    photoB64 = android.util.Base64.encodeToString(photoFile.readBytes(), android.util.Base64.NO_WRAP)
-                }
-                val voiceFile = item.memory.voicePath?.let { File(it) }
-                if (voiceFile != null && voiceFile.exists() && voiceFile.length() <= maxFileSizeBytes) {
-                    voiceB64 = android.util.Base64.encodeToString(voiceFile.readBytes(), android.util.Base64.NO_WRAP)
-                }
-                BackupPayload(item, photoB64, voiceB64)
+    // Export memories and all attachments as a local JSON string (runs off main thread).
+    internal suspend fun exportBackup(): String {
+        val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+        val listType = Types.newParameterizedType(List::class.java, BackupPayload::class.java)
+        val adapter = moshi.adapter<List<BackupPayload>>(listType)
+        val maxFileSizeBytes = 8 * 1024 * 1024L
+        val payloads = repository.allMemories.first().map { item ->
+            val attachments = item.attachmentPaths().mapNotNull { path ->
+                val file = File(path)
+                if (!file.isFile || file.length() > maxFileSizeBytes) return@mapNotNull null
+                BackupAttachment(
+                    path = path,
+                    base64 = android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
+                )
             }
-
-            adapter.toJson(payloadList)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
+            BackupPayload(item, attachments = attachments)
         }
+        return adapter.toJson(payloads)
     }
 
-    // Import memories and restore all attached photos and voice recordings
-    private suspend fun importBackup(json: String): Boolean {
+    // Import memories and restore all attached files safely (backward compatible with legacy payloads).
+    internal suspend fun importBackup(json: String): Boolean {
         return try {
             val context = getApplication<Application>()
             val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
-            
-            // Backward compatibility: try reading BackupPayload list first, if fail try MemoryWithDetails list
+
             val payloadListType = Types.newParameterizedType(List::class.java, BackupPayload::class.java)
             val payloadAdapter = moshi.adapter<List<BackupPayload>>(payloadListType)
 
             val payloads = try {
                 payloadAdapter.fromJson(json)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
 
-            val attachmentsDir = File(context.filesDir, "attachments").apply { if (!exists()) mkdirs() }
-
-            val importedMemories = if (!payloads.isNullOrEmpty()) {
+            val importedMemories = if (payloads != null) {
+                val attachmentsDir = File(context.filesDir, "attachments").apply { mkdirs() }
                 payloads.map { payload ->
-                    var newPhotoPath = payload.memoryWithDetails.memory.photoPath
-                    var newVoicePath = payload.memoryWithDetails.memory.voicePath
-
-                    if (!payload.photoBase64.isNullOrEmpty()) {
-                        val bytes = android.util.Base64.decode(payload.photoBase64, android.util.Base64.DEFAULT)
-                        val file = File(attachmentsDir, "photo_${System.currentTimeMillis()}_${payload.memoryWithDetails.memory.id}.jpg")
-                        file.writeBytes(bytes)
-                        newPhotoPath = file.absolutePath
+                    val source = payload.memoryWithDetails
+                    val rewrittenPaths = mutableMapOf<String, String>()
+                    val legacyAttachments = buildList {
+                        payload.photoBase64?.takeIf(String::isNotBlank)?.let { encoded ->
+                            source.memory.photoPath?.let { add(BackupAttachment(it, encoded)) }
+                        }
+                        payload.voiceBase64?.takeIf(String::isNotBlank)?.let { encoded ->
+                            source.memory.voicePath?.let { add(BackupAttachment(it, encoded)) }
+                        }
                     }
-
-                    if (!payload.voiceBase64.isNullOrEmpty()) {
-                        val bytes = android.util.Base64.decode(payload.voiceBase64, android.util.Base64.DEFAULT)
-                        val file = File(attachmentsDir, "voice_${System.currentTimeMillis()}_${payload.memoryWithDetails.memory.id}.3gp")
-                        file.writeBytes(bytes)
-                        newVoicePath = file.absolutePath
+                    (payload.attachments + legacyAttachments).distinctBy { it.path }.forEach { attachment ->
+                        runCatching {
+                            val extension = File(attachment.path).extension
+                                .takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) } ?: "bin"
+                            val file = File(attachmentsDir, "import_${UUID.randomUUID()}.$extension")
+                            file.writeBytes(android.util.Base64.decode(attachment.base64, android.util.Base64.DEFAULT))
+                            rewrittenPaths[attachment.path] = file.absolutePath
+                        }
                     }
-
-                    val updatedMemory = payload.memoryWithDetails.memory.copy(
-                        photoPath = newPhotoPath,
-                        voicePath = newVoicePath
-                    )
-                    val updatedParking = payload.memoryWithDetails.parkingDetail?.copy(photoPath = newPhotoPath ?: payload.memoryWithDetails.parkingDetail?.photoPath)
-                    val updatedMoney = payload.memoryWithDetails.moneyDetail?.copy(receiptPhotoPath = newPhotoPath ?: payload.memoryWithDetails.moneyDetail?.receiptPhotoPath)
-                    val updatedDoc = payload.memoryWithDetails.documentDetail?.copy(photoPath = newPhotoPath ?: payload.memoryWithDetails.documentDetail?.photoPath)
-                    val updatedMed = payload.memoryWithDetails.medicineDetail?.copy(prescriptionPhotoPath = newPhotoPath ?: payload.memoryWithDetails.medicineDetail?.prescriptionPhotoPath)
-                    val updatedPlace = payload.memoryWithDetails.placeDetail?.copy(photoPath = newPhotoPath ?: payload.memoryWithDetails.placeDetail?.photoPath)
-                    val updatedWish = payload.memoryWithDetails.wishlistDetail?.copy(photoPath = newPhotoPath ?: payload.memoryWithDetails.wishlistDetail?.photoPath)
-
-                    payload.memoryWithDetails.copy(
-                        memory = updatedMemory,
-                        parkingDetail = updatedParking,
-                        moneyDetail = updatedMoney,
-                        documentDetail = updatedDoc,
-                        medicineDetail = updatedMed,
-                        placeDetail = updatedPlace,
-                        wishlistDetail = updatedWish
+                    fun rewrite(path: String?): String? = path?.let { rewrittenPaths[it] ?: it }
+                    val memory = source.memory
+                    source.copy(
+                        memory = memory.copy(
+                            id = 0,
+                            photoPath = rewrite(memory.photoPath),
+                            voicePath = rewrite(memory.voicePath),
+                            attachmentPaths = memory.attachmentPaths.split("\n")
+                                .mapNotNull { rewrite(it)?.takeIf(String::isNotBlank) }.joinToString("\n")
+                        ),
+                        parkingDetail = source.parkingDetail?.copy(photoPath = rewrite(source.parkingDetail.photoPath)),
+                        moneyDetail = source.moneyDetail?.copy(receiptPhotoPath = rewrite(source.moneyDetail.receiptPhotoPath)),
+                        documentDetail = source.documentDetail?.copy(photoPath = rewrite(source.documentDetail.photoPath)),
+                        medicineDetail = source.medicineDetail?.copy(prescriptionPhotoPath = rewrite(source.medicineDetail.prescriptionPhotoPath)),
+                        placeDetail = source.placeDetail?.copy(photoPath = rewrite(source.placeDetail.photoPath)),
+                        wishlistDetail = source.wishlistDetail?.copy(photoPath = rewrite(source.wishlistDetail.photoPath))
                     )
                 }
             } else {
                 val listType = Types.newParameterizedType(List::class.java, MemoryWithDetails::class.java)
                 val adapter = moshi.adapter<List<MemoryWithDetails>>(listType)
-                adapter.fromJson(json) ?: return false
+                adapter.fromJson(json)?.map { it.copy(memory = it.memory.copy(id = 0)) } ?: return false
             }
 
+            if (importedMemories.isEmpty()) return false
+
+            val oldPaths = repository.allMemories.first().flatMap { it.attachmentPaths() }.toSet()
             repository.restoreBackup(importedMemories)
+            cleanupOrphanAttachments(oldPaths)
             rescheduleReminders()
             true
         } catch (e: Exception) {
@@ -343,53 +346,89 @@ data class BackupPayload(
         }
     }
 
-    // Export backup to a file using Android's Storage Access Framework (SAF)
     fun performExportBackup(uri: Uri) {
         val context = getApplication<Application>()
-        val json = exportBackup()
-        if (json == null) {
-            Toast.makeText(context, LanguageUtils.getString("export_failed", language.value), Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
+                val json = exportBackup()
                 context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                     outputStream.write(json.toByteArray())
+                } ?: error("Could not open the backup destination.")
+                val fileName = uri.lastPathSegment ?: "backup.json"
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, LanguageUtils.getString("export_success", language.value) + fileName, Toast.LENGTH_LONG).show()
                 }
-                val fileName = uri.path?.split("/")?.lastOrNull() ?: "backup.json"
-                Toast.makeText(context, LanguageUtils.getString("export_success", language.value) + fileName, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(context, LanguageUtils.getString("export_failed", language.value) + ": ${e.message}", Toast.LENGTH_SHORT).show()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, LanguageUtils.getString("export_failed", language.value) + ": ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
 
-    // Import backup from a file using Android's Storage Access Framework (SAF)
     fun performImportBackup(uri: Uri) {
         val context = getApplication<Application>()
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 val json = context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     inputStream.bufferedReader().use { it.readText() }
                 }
 
                 if (json != null && importBackup(json)) {
-                    Toast.makeText(context, LanguageUtils.getString("import_success", language.value), Toast.LENGTH_SHORT).show()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, LanguageUtils.getString("import_success", language.value), Toast.LENGTH_SHORT).show()
+                    }
                 } else {
-                    Toast.makeText(context, LanguageUtils.getString("import_failed", language.value), Toast.LENGTH_SHORT).show()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, LanguageUtils.getString("import_failed", language.value), Toast.LENGTH_SHORT).show()
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(context, LanguageUtils.getString("import_failed", language.value) + ": ${e.message}", Toast.LENGTH_SHORT).show()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, LanguageUtils.getString("import_failed", language.value) + ": ${e.message}", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
     private fun rescheduleReminders() {
         viewModelScope.launch {
-            repository.activeReminders.first().forEach { reminderScheduler.schedule(it.memory) }
+            repository.activeReminders.first().forEach { scheduleMemory(it.memory) }
         }
+    }
+
+    private suspend fun scheduleMemory(memory: Memory) {
+        val current = repository.getMemoryById(memory.id)
+        val nextTime = reminderScheduler.schedule(memory, medicineDetail = current?.medicineDetail)
+        if (nextTime != null && nextTime != memory.reminderDate) {
+            repository.updateMemory(memory.copy(reminderDate = nextTime))
+        }
+    }
+
+    private suspend fun cleanupOrphanAttachments(candidates: Set<String>) {
+        if (candidates.isEmpty()) return
+        val referenced = repository.allMemories.first().flatMap { it.attachmentPaths() }.toSet()
+        val root = File(getApplication<Application>().filesDir, "attachments").canonicalFile
+        candidates.filterNot { it in referenced }.forEach { path ->
+            runCatching {
+                val file = File(path).canonicalFile
+                if (file.parentFile == root) file.delete()
+            }
+        }
+    }
+
+    private fun MemoryWithDetails.attachmentPaths(): Set<String> = buildSet {
+        fun addPath(path: String?) { if (!path.isNullOrBlank()) add(path) }
+        addPath(memory.photoPath)
+        addPath(memory.voicePath)
+        memory.attachmentPaths.split("\n").forEach(::addPath)
+        addPath(parkingDetail?.photoPath)
+        addPath(moneyDetail?.receiptPhotoPath)
+        addPath(documentDetail?.photoPath)
+        addPath(medicineDetail?.prescriptionPhotoPath)
+        addPath(placeDetail?.photoPath)
+        addPath(wishlistDetail?.photoPath)
     }
 }

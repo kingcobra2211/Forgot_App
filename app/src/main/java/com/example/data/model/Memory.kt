@@ -12,6 +12,7 @@ data class Memory(
     val createdDate: Long = System.currentTimeMillis(),
     val updatedDate: Long = System.currentTimeMillis(),
     val reminderDate: Long? = null,
+    val isDailyReminder: Boolean = false,
     val priority: String = "Medium", // "Low", "Medium", "High"
     val status: String = "Active", // "Active", "Completed", "Archived", "Trash"
     val location: String? = null,

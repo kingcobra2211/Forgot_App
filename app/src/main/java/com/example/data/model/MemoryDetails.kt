@@ -97,7 +97,10 @@ data class MedicineDetail(
     val doctorName: String,
     val prescriptionPhotoPath: String? = null,
     val startDate: Long? = null,
-    val endDate: Long? = null
+    val endDate: Long? = null,
+    val morningTime: String = "08:00 AM",
+    val afternoonTime: String = "01:00 PM",
+    val nightTime: String = "09:00 PM"
 )
 
 // 5. Shopping Detail (1:1 with Memory)
@@ -206,7 +209,7 @@ data class MemoryWithDetails(
 ) {
     // Dynamic read-only delegates for backward compatibility with Card views and common search filters
     val person: String?
-        get() = moneyDetail?.personName ?: giftDetail?.forPerson
+        get() = moneyDetail?.personName ?: giftDetail?.forPerson ?: (if (memory.category.lowercase() in listOf("people", "contacts", "person")) memory.title else null)
 
     val amount: Double?
         get() = moneyDetail?.amount ?: giftDetail?.budget
@@ -220,8 +223,23 @@ data class MemoryWithDetails(
     val parkingSlot: String?
         get() = parkingDetail?.slotNumber
 
+    val vehicleName: String?
+        get() = parkingDetail?.vehicleName?.ifBlank { null } ?: parkingDetail?.parkingName?.ifBlank { null }
+
+    val username: String?
+        get() = if (memory.category.lowercase() in listOf("credentials", "credential")) (placeDetail?.address ?: memory.location) else null
+
+    val password: String?
+        get() = if (memory.category.lowercase() in listOf("credentials", "credential")) placeDetail?.gpsLocation else null
+
+    val phone: String?
+        get() = if (memory.category.lowercase() in listOf("people", "contacts", "person")) placeDetail?.contactPerson else null
+
+    val address: String?
+        get() = if (memory.category.lowercase() in listOf("people", "contacts", "person", "places", "place")) (placeDetail?.address ?: memory.location) else null
+
     val location: String?
-        get() = parkingDetail?.gpsLocationDescription ?: placeDetail?.gpsLocation
+        get() = parkingDetail?.gpsLocationDescription ?: placeDetail?.gpsLocation ?: memory.location
 
     val documentExpiry: Long?
         get() = documentDetail?.expiryDate
@@ -239,7 +257,7 @@ data class MemoryWithDetails(
         get() = wishlistDetail?.websiteStore ?: placeDetail?.website
 
     val price: Double?
-        get() = wishlistDetail?.expectedPrice
+        get() = wishlistDetail?.expectedPrice ?: giftDetail?.budget
 
     // Dynamically map newline-separated shopping items into JSON to seamlessly satisfy existing card checklist renderers
     val checklistJson: String?

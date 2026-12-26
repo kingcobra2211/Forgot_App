@@ -7,102 +7,143 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.MainActivity
+import com.example.data.database.AppDatabase
+import com.example.data.model.MedicineDetail
 import com.example.data.model.Memory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class ReminderScheduler(private val context: Context) {
 
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
-    fun schedule(memory: Memory, isDaily: Boolean = false) {
+    /** Schedules all reminders for a memory and returns the next local occurrence, if any. */
+    fun schedule(
+        memory: Memory,
+        isDaily: Boolean = memory.isDailyReminder,
+        medicineDetail: MedicineDetail? = null
+    ): Long? {
         cancel(memory.id)
-        var reminderDate = memory.reminderDate ?: return
-        if (memory.status != "Active") return
+        if (memory.status != "Active") return null
 
-        val isDailySchedule = isDaily || memory.category.equals("Medicine", ignoreCase = true)
+        if (memory.category.equals("Medicine", ignoreCase = true) && medicineDetail != null) {
+            val doses = listOf(
+                Triple(1, medicineDetail.morning, medicineDetail.morningTime),
+                Triple(2, medicineDetail.afternoon, medicineDetail.afternoonTime),
+                Triple(3, medicineDetail.night, medicineDetail.nightTime)
+            ).filter { it.second }
 
-        // If daily and time has passed for today, shift to tomorrow
-        if (isDailySchedule && reminderDate <= System.currentTimeMillis()) {
-            val calendar = java.util.Calendar.getInstance().apply {
-                timeInMillis = reminderDate
-            }
-            val now = java.util.Calendar.getInstance()
-            calendar.set(java.util.Calendar.YEAR, now.get(java.util.Calendar.YEAR))
-            calendar.set(java.util.Calendar.MONTH, now.get(java.util.Calendar.MONTH))
-            calendar.set(java.util.Calendar.DAY_OF_MONTH, now.get(java.util.Calendar.DAY_OF_MONTH))
-            if (calendar.timeInMillis <= System.currentTimeMillis()) {
-                calendar.add(java.util.Calendar.DAY_OF_MONTH, 1)
-            }
-            reminderDate = calendar.timeInMillis
+            return doses.mapNotNull { (slot, _, time) ->
+                nextDailyTime(time)?.also { scheduleAlarm(memory, slot, it, repeatsDaily = true) }
+            }.minOrNull()
         }
 
-        if (reminderDate <= System.currentTimeMillis()) return
-
-        try {
-            val pendingIntent = reminderPendingIntent(memory, isDailySchedule, reminderDate)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager?.canScheduleExactAlarms() == true) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        reminderDate,
-                        pendingIntent
-                    )
-                } else {
-                    alarmManager?.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        reminderDate,
-                        pendingIntent
-                    )
-                }
-            } else {
-                alarmManager?.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    reminderDate,
-                    pendingIntent
-                )
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        val reminderDate = memory.reminderDate ?: return null
+        val repeatsDaily = isDaily || memory.isDailyReminder ||
+            memory.category.equals("Medicine", ignoreCase = true)
+        val scheduledTime = if (repeatsDaily) nextDailyTimeFrom(reminderDate) else reminderDate
+        if (scheduledTime <= System.currentTimeMillis()) return null
+        scheduleAlarm(memory, slot = 0, scheduledTime, repeatsDaily)
+        return scheduledTime
     }
 
     fun cancel(memoryId: Int) {
         try {
-            val intent = Intent(context, ReminderReceiver::class.java)
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                memoryId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            // Cancel the legacy request code used by earlier versions.
+            val legacy = PendingIntent.getBroadcast(
+                context, memoryId, Intent(context, ReminderReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
-            alarmManager?.cancel(pendingIntent)
-            pendingIntent.cancel()
+            if (legacy != null) {
+                alarmManager?.cancel(legacy)
+                legacy.cancel()
+            }
+            for (slot in 0..3) {
+                val pendingIntent = pendingIntent(memoryId, slot, create = false) ?: continue
+                alarmManager?.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    private fun reminderPendingIntent(memory: Memory, isDaily: Boolean = false, scheduledTime: Long = 0L): PendingIntent {
+    private fun scheduleAlarm(memory: Memory, slot: Int, time: Long, repeatsDaily: Boolean) {
+        if (time <= System.currentTimeMillis()) return
+        try {
+            val operation = pendingIntent(memory, slot, time, repeatsDaily)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager?.canScheduleExactAlarms() == true) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation)
+            } else {
+                alarmManager?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun pendingIntent(memory: Memory, slot: Int, scheduledTime: Long, repeatsDaily: Boolean): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java)
+            .setData(Uri.parse("forgot://reminder/${memory.id}/$slot"))
             .putExtra(ReminderReceiver.EXTRA_MEMORY_ID, memory.id)
+            .putExtra(ReminderReceiver.EXTRA_SLOT, slot)
             .putExtra(ReminderReceiver.EXTRA_TITLE, memory.title)
             .putExtra(ReminderReceiver.EXTRA_DESCRIPTION, memory.description)
             .putExtra(ReminderReceiver.EXTRA_CATEGORY, memory.category)
             .putExtra(ReminderReceiver.EXTRA_PHOTO_PATH, memory.photoPath)
-            .putExtra(ReminderReceiver.EXTRA_IS_DAILY, isDaily)
+            .putExtra(ReminderReceiver.EXTRA_IS_DAILY, repeatsDaily)
             .putExtra(ReminderReceiver.EXTRA_SCHEDULED_TIME, scheduledTime)
         return PendingIntent.getBroadcast(
-            context,
-            memory.id,
-            intent,
+            context, memory.id, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    private fun pendingIntent(memoryId: Int, slot: Int, create: Boolean): PendingIntent? {
+        val intent = Intent(context, ReminderReceiver::class.java)
+            .setData(Uri.parse("forgot://reminder/$memoryId/$slot"))
+        val flags = if (create) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE
+        return PendingIntent.getBroadcast(context, memoryId, intent, flags or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    companion object {
+        fun nextDailyTimeFrom(timestamp: Long, nowMs: Long = System.currentTimeMillis()): Long {
+            val source = Calendar.getInstance().apply { timeInMillis = timestamp }
+            val next = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, source.get(Calendar.HOUR_OF_DAY))
+                set(Calendar.MINUTE, source.get(Calendar.MINUTE))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= nowMs) add(Calendar.DAY_OF_MONTH, 1)
+            }
+            return next.timeInMillis
+        }
+
+        fun nextDailyTime(timeText: String, nowMs: Long = System.currentTimeMillis()): Long? {
+            val parsed = runCatching {
+                SimpleDateFormat("hh:mm a", Locale.US).apply { isLenient = false }.parse(timeText)
+            }.getOrNull() ?: return null
+            val time = Calendar.getInstance().apply { time = parsed }
+            val next = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, time.get(Calendar.HOUR_OF_DAY))
+                set(Calendar.MINUTE, time.get(Calendar.MINUTE))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= nowMs) add(Calendar.DAY_OF_MONTH, 1)
+            }
+            return next.timeInMillis
+        }
     }
 }
 
@@ -111,47 +152,39 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         createNotificationChannel(context)
         val memoryId = intent.getIntExtra(EXTRA_MEMORY_ID, 0)
+        val slot = intent.getIntExtra(EXTRA_SLOT, 0)
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "Memory reminder" }
         val description = intent.getStringExtra(EXTRA_DESCRIPTION).orEmpty()
         val category = intent.getStringExtra(EXTRA_CATEGORY).orEmpty()
         val photoPath = intent.getStringExtra(EXTRA_PHOTO_PATH)
-        val isDaily = intent.getBooleanExtra(EXTRA_IS_DAILY, false) || category.equals("Medicine", ignoreCase = true)
-        val scheduledTime = intent.getLongExtra(EXTRA_SCHEDULED_TIME, System.currentTimeMillis())
+        val repeatsDaily = intent.getBooleanExtra(EXTRA_IS_DAILY, false)
+        val isMedicine = category.equals("Medicine", ignoreCase = true)
 
-        val isMedicine = category.equals("Medicine", ignoreCase = true) || title.contains("Medicine", ignoreCase = true)
-
-        val finalTitle = if (isMedicine) "💊 MEDICINE REMINDER: $title" else title
-        val finalDescription = if (isMedicine) {
-            "⏰ Time to take your medicine!\n$description".trim()
-        } else description
-
-        // Create Launch Activity Intent with target memory ID
+        val finalTitle = if (isMedicine) "MEDICINE REMINDER: $title" else title
+        val finalDescription = if (isMedicine) "Time to take your medicine!\n$description".trim() else description
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_MEMORY_ID, memoryId)
         }
-
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            memoryId,
-            openAppIntent,
+        val notificationId = memoryId * 4 + slot
+        val contentIntent = PendingIntent.getActivity(
+            context, notificationId, openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
         val notificationBuilder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.example.R.drawable.ic_app_logo)
             .setContentTitle(finalTitle)
             .setContentText(finalDescription)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(pendingIntent)
+            .setContentIntent(contentIntent)
             .setAutoCancel(true)
 
         if (!photoPath.isNullOrBlank()) {
             val bitmap = try {
                 if (photoPath.startsWith("content://")) {
-                    val uri = android.net.Uri.parse(photoPath)
+                    val uri = Uri.parse(photoPath)
                     context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
                 } else {
                     val file = java.io.File(photoPath)
@@ -160,7 +193,6 @@ class ReminderReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 null
             }
-
             if (bitmap != null) {
                 notificationBuilder.setStyle(
                     NotificationCompat.BigPictureStyle()
@@ -175,34 +207,26 @@ class ReminderReceiver : BroadcastReceiver() {
             notificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(finalDescription))
         }
 
-        NotificationManagerCompat.from(context).notify(memoryId.takeIf { it != 0 } ?: System.currentTimeMillis().toInt(), notificationBuilder.build())
+        NotificationManagerCompat.from(context).notify(
+            notificationId.takeIf { it != 0 } ?: System.currentTimeMillis().toInt(),
+            notificationBuilder.build()
+        )
 
-        // Auto Reschedule for Tomorrow (+24 Hours) if Daily Repeat
-        if (isDaily && memoryId != 0) {
-            val nextTime = if (scheduledTime > 0) scheduledTime + 86400000L else System.currentTimeMillis() + 86400000L
+        if (memoryId != 0 && repeatsDaily) {
             val pendingResult = goAsync()
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    val db = com.example.data.database.AppDatabase.getDatabase(context)
-                    val memoryWithDetails = db.memoryDao().getMemoryById(memoryId)
-                    if (memoryWithDetails != null) {
-                        val updatedMemory = memoryWithDetails.memory.copy(
-                            reminderDate = nextTime,
-                            updatedDate = System.currentTimeMillis()
-                        )
-                        db.memoryDao().updateMemory(updatedMemory)
-                        ReminderScheduler(context).schedule(updatedMemory, isDaily = true)
-                    } else {
-                        val dummyMemory = Memory(
-                            id = memoryId,
-                            title = title,
-                            description = description,
-                            category = category,
-                            reminderDate = nextTime,
-                            photoPath = photoPath,
-                            status = "Active"
-                        )
-                        ReminderScheduler(context).schedule(dummyMemory, isDaily = true)
+                    val database = AppDatabase.getDatabase(context)
+                    val current = database.memoryDao().getMemoryById(memoryId) ?: return@launch
+                    val memory = current.memory
+                    if (memory.status != "Active") return@launch
+                    val nextTime = ReminderScheduler(context).schedule(
+                        memory,
+                        isDaily = memory.isDailyReminder,
+                        medicineDetail = current.medicineDetail
+                    )
+                    if (nextTime != null && nextTime != memory.reminderDate) {
+                        database.memoryDao().updateMemory(memory.copy(reminderDate = nextTime))
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -215,11 +239,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Memory reminders",
-                NotificationManager.IMPORTANCE_HIGH
-            )
+            val channel = NotificationChannel(CHANNEL_ID, "Memory reminders", NotificationManager.IMPORTANCE_HIGH)
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
@@ -232,6 +252,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_PHOTO_PATH = "reminder_photo_path"
         const val EXTRA_IS_DAILY = "reminder_is_daily"
         const val EXTRA_SCHEDULED_TIME = "reminder_scheduled_time"
+        const val EXTRA_SLOT = "reminder_slot"
         private const val CHANNEL_ID = "forgot_memory_reminders"
     }
 }

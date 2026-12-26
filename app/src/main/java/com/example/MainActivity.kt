@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.example.ads.AdsManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,6 +21,7 @@ import com.example.ui.update.AppVersionScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
@@ -85,6 +88,13 @@ class MainActivity : ComponentActivity() {
             val language by viewModel.language.collectAsState()
 
             ForgotTheme(themeKey = themeKey) {
+                SideEffect {
+                    val useDarkSystemBarIcons = themeKey.equals("light", ignoreCase = true)
+                    WindowInsetsControllerCompat(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = useDarkSystemBarIcons
+                        isAppearanceLightNavigationBars = useDarkSystemBarIcons
+                    }
+                }
                 ProvideResponsiveMetrics {
                     MainAppCoordinator(
                         viewModel = viewModel,
@@ -111,9 +121,10 @@ fun MainAppCoordinator(
     val isCompact = metrics.widthSizeClass == com.example.ui.utils.AppWindowWidthClass.Compact
 
     var showQuickAddDialog by remember { mutableStateOf(false) }
+    var notificationPromptPending by remember { mutableStateOf(false) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { }
+    ) { notificationPromptPending = false }
 
     var isSplashActive by remember { mutableStateOf(true) }
 
@@ -129,6 +140,7 @@ fun MainAppCoordinator(
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
+            notificationPromptPending = true
             notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
@@ -151,6 +163,12 @@ fun MainAppCoordinator(
         if (targetMemoryId != 0) {
             activity?.intent?.removeExtra(com.example.data.repository.ReminderReceiver.EXTRA_MEMORY_ID)
             pendingMemoryId = targetMemoryId
+        }
+    }
+
+    LaunchedEffect(isSplashActive, notificationPromptPending) {
+        if (!isSplashActive && !notificationPromptPending) {
+            (context as? ComponentActivity)?.let(AdsManager::start)
         }
     }
 
@@ -250,68 +268,72 @@ fun MainAppCoordinator(
                 val isPrimaryScreen = currentRoute in listOf("home", "search", "reminders", "settings")
                 if (isPrimaryScreen && isCompact) {
                     NavigationBar(
-                        modifier = Modifier.testTag("app_bottom_navigation"),
-                        tonalElevation = 4.dp,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .testTag("app_bottom_navigation")
+                            .border(BorderStroke(1.dp, Color(0xFF282A2E))),
+                        tonalElevation = 0.dp,
+                        containerColor = Color(0xFF111317),
+                        contentColor = Color.White,
                         windowInsets = NavigationBarDefaults.windowInsets
                     ) {
                         // Home
                         NavigationBarItem(
                             selected = currentRoute == "home",
                             onClick = { navController.navigate("home") { popUpTo("home") { inclusive = false } } },
-                            icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Home") },
+                            icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Home", tint = if (currentRoute == "home") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("home_tab", language),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = metrics.labelFontSize,
-                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = if (currentRoute == "home") FontWeight.Bold else FontWeight.Medium,
+                                    color = if (currentRoute == "home") Color(0xFF00F0FF) else Color(0xFF8E918F),
+                                    fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            alwaysShowLabel = true
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                            )
                         )
 
                         // Search
                         NavigationBarItem(
                             selected = currentRoute == "search",
                             onClick = { navController.navigate("search") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Search, contentDescription = "Search") },
+                            icon = { Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = if (currentRoute == "search") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("search_tab", language),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = metrics.labelFontSize,
-                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = if (currentRoute == "search") FontWeight.Bold else FontWeight.Medium,
+                                    color = if (currentRoute == "search") Color(0xFF00F0FF) else Color(0xFF8E918F),
+                                    fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            alwaysShowLabel = true
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                            )
                         )
 
-                        // Quick Add (Standardized Slot)
+                        // Quick Add (Raised Glowing Cyber Blue Button)
                         NavigationBarItem(
                             selected = false,
                             onClick = { showQuickAddDialog = true },
                             icon = {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(42.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary),
+                                        .background(Color(0xFF00F0FF)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
                                         contentDescription = "Quick Add",
-                                        tint = Color.White,
+                                        tint = Color(0xFF002022),
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -319,57 +341,59 @@ fun MainAppCoordinator(
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("quick_add", language),
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = metrics.labelFontSize,
-                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color(0xFF00F0FF),
+                                    fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            alwaysShowLabel = true
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color.Transparent
+                            )
                         )
 
                         // Reminders
                         NavigationBarItem(
                             selected = currentRoute == "reminders",
                             onClick = { navController.navigate("reminders") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Notifications, contentDescription = "Reminders") },
+                            icon = { Icon(imageVector = Icons.Default.Notifications, contentDescription = "Reminders", tint = if (currentRoute == "reminders") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("reminders_tab", language),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = metrics.labelFontSize,
-                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = if (currentRoute == "reminders") FontWeight.Bold else FontWeight.Medium,
+                                    color = if (currentRoute == "reminders") Color(0xFF00F0FF) else Color(0xFF8E918F),
+                                    fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            alwaysShowLabel = true
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                            )
                         )
 
                         // Settings
                         NavigationBarItem(
                             selected = currentRoute == "settings",
                             onClick = { navController.navigate("settings") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings") },
+                            icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings", tint = if (currentRoute == "settings") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("settings_tab", language),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = metrics.labelFontSize,
-                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = if (currentRoute == "settings") FontWeight.Bold else FontWeight.Medium,
+                                    color = if (currentRoute == "settings") Color(0xFF00F0FF) else Color(0xFF8E918F),
+                                    fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            alwaysShowLabel = true
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                            )
                         )
                     }
                 }
@@ -509,7 +533,7 @@ fun MainAppCoordinator(
             }
         }
 
-                // MINI TOP UPDATE NOTIFICATION OVERLAY
+                // STITCH TOP UPDATE NOTIFICATION OVERLAY
                 val isPrimaryScreen = currentRoute in listOf("home", "search", "reminders", "settings")
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isUpdateAvailable && !isNotificationBannerDismissed && isPrimaryScreen,
@@ -517,18 +541,19 @@ fun MainAppCoordinator(
                     exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(horizontal = metrics.horizontalPadding, vertical = 6.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        shadowElevation = 6.dp
+                        color = Color(0xFF1E2024),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color(0xFF00F0FF)),
+                        shadowElevation = 8.dp
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -539,43 +564,44 @@ fun MainAppCoordinator(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF00F0FF).copy(alpha = 0.15f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.SystemUpdate,
                                         contentDescription = "Update",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = Color(0xFF00F0FF),
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                                 Column {
                                     Text(
                                         text = "New version released",
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        fontWeight = FontWeight.Black,
+                                        color = Color.White
                                     )
                                     Text(
                                         text = "A newer version of the app is available.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                        color = Color(0xFF8E918F)
                                     )
                                 }
                             }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Button(
                                     onClick = { navController.navigate("app_version") },
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00F0FF))
                                 ) {
-                                    Text("Update", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                    Text("Update", fontWeight = FontWeight.Black, color = Color(0xFF002022), fontSize = 12.sp)
                                 }
 
                                 IconButton(
@@ -585,7 +611,7 @@ fun MainAppCoordinator(
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Dismiss",
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                                        tint = Color(0xFF8E918F),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -596,130 +622,143 @@ fun MainAppCoordinator(
             }
         }
 
-    // REDESIGNED BILINGUAL QUICK ADD MODAL
+    // 100% STITCH QUICK ADD BOTTOM/MODAL SHEET
     if (showQuickAddDialog) {
         Dialog(onDismissRequest = { showQuickAddDialog = false }) {
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp)
+                    .wrapContentHeight()
                     .testTag("quick_add_dialog"),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                color = Color(0xFF1E2024),
+                border = BorderStroke(1.dp, Color(0xFF3B494B))
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        text = LanguageUtils.getString("quick_add", language),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
+                    // Drag handle pill
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color(0xFF3B494B))
                     )
-                    
+
+                    // Header Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = LanguageUtils.getString("quick_add", language),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFF00F0FF).copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, Color(0xFF00F0FF).copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = "NEW MEMORY",
+                                    color = Color(0xFF00F0FF),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.8.sp,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = { showQuickAddDialog = false },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF8E918F), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
                     Text(
-                        text = "Choose memory type to save in 5 seconds:",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Select classification layer to capture into vault:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF8E918F),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(290.dp)
+                            .height(310.dp)
                     ) {
-                        items(sortedCategories) { catItem ->
-                            val count = categoryUsageCounts[catItem.name] ?: 0
-                            Card(
+                        items(CategoryRegistry.categories) { catItem ->
+                            Surface(
                                 onClick = {
                                     showQuickAddDialog = false
                                     navController.navigate("remember?category=${catItem.name}")
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(1f)
+                                    .height(95.dp)
                                     .testTag("quick_add_category_${catItem.name.lowercase()}"),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = catItem.color.copy(alpha = 0.1f)
-                                ),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF282A2E),
+                                border = BorderStroke(1.dp, Color(0xFF3B494B))
                             ) {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    // Circular Count Badge on top-right for premium stat touch
-                                    if (count > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(6.dp)
-                                                .size(18.dp)
-                                                .clip(CircleShape)
-                                                .background(catItem.color)
-                                                .align(Alignment.TopEnd),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "$count",
-                                                color = Color.White,
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Black
-                                            )
-                                        }
-                                    }
-
-                                    Column(
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
+                                            .size(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(catItem.color.copy(alpha = 0.15f)),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(catItem.color.copy(alpha = 0.2f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = catItem.icon,
-                                                contentDescription = catItem.name,
-                                                tint = catItem.color,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = LanguageUtils.getString(catItem.name, language),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Clip,
-                                            softWrap = false,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                        Icon(
+                                            imageVector = catItem.icon,
+                                            contentDescription = catItem.name,
+                                            tint = catItem.color,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = LanguageUtils.getString(catItem.name, language),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = catItem.subtitle,
+                                        fontSize = 8.sp,
+                                        color = Color(0xFF8E918F),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
-                    }
-
-                    TextButton(
-                        onClick = { showQuickAddDialog = false },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = LanguageUtils.getString("cancel_button", language),
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.titleMedium
-                        )
                     }
                 }
             }

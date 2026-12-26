@@ -21,16 +21,25 @@ import com.example.data.model.*
         GiftDetail::class,
         WishlistDetail::class
     ],
-    version = 2,
-    exportSchema = false
+    version = 3,
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun memoryDao(): MemoryDao
 
     companion object {
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE memories ADD COLUMN attachmentPaths TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE memories ADD COLUMN isDailyReminder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE medicine_details ADD COLUMN morningTime TEXT NOT NULL DEFAULT '08:00 AM'")
+                db.execSQL("ALTER TABLE medicine_details ADD COLUMN afternoonTime TEXT NOT NULL DEFAULT '01:00 PM'")
+                db.execSQL("ALTER TABLE medicine_details ADD COLUMN nightTime TEXT NOT NULL DEFAULT '09:00 PM'")
             }
         }
 
@@ -44,8 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "forgot_database"
                 )
-                .addMigrations(MIGRATION_1_2)
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 INSTANCE = instance
                 instance

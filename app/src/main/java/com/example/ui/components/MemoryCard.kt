@@ -180,7 +180,10 @@ fun MemoryCard(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = metrics.labelFontSize),
                             fontWeight = FontWeight.Black,
                             color = accentColor,
-                            letterSpacing = 0.5.sp
+                            letterSpacing = 0.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                         
                         // Priority Badge
@@ -200,7 +203,10 @@ fun MemoryCard(
                                     text = LanguageUtils.getString("priority_${memory.priority.lowercase()}", language).uppercase(),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = metrics.labelFontSize),
                                     fontWeight = FontWeight.Bold,
-                                    color = priorityColor
+                                    color = priorityColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

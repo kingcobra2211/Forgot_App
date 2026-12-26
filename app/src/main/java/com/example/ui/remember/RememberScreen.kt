@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -84,13 +86,30 @@ fun RememberScreen(
     val existingMemory = existingMemoryWithDetails?.memory
 
     // Base form states
-    var category by remember { mutableStateOf(existingMemory?.category ?: initialCategory ?: "Note") }
+    var category by remember { mutableStateOf(CategoryRegistry.getCategoryItem(existingMemory?.category ?: initialCategory ?: "Notes").name) }
     var title by remember { mutableStateOf(existingMemory?.title ?: "") }
     var description by remember { mutableStateOf(existingMemory?.description ?: "") }
     var priority by remember { mutableStateOf(existingMemory?.priority ?: "Medium") }
     var reminderTimestamp by remember { mutableStateOf(existingMemory?.reminderDate) }
     var isPinned by remember { mutableStateOf(existingMemory?.isPinned ?: false) }
     var isFavorite by remember { mutableStateOf(existingMemory?.isFavorite ?: false) }
+    
+    // Credentials states
+    var credentialAccount by remember { mutableStateOf(existingMemory?.title ?: "") }
+    var credentialUsername by remember { mutableStateOf(existingMemoryWithDetails?.username ?: "") }
+    var credentialPassword by remember { mutableStateOf(existingMemoryWithDetails?.password ?: "") }
+    var credentialPasswordVisible by remember { mutableStateOf(false) }
+
+    // People states
+    var personPhone by remember { mutableStateOf(existingMemoryWithDetails?.phone ?: "") }
+    var personAddress by remember { mutableStateOf(existingMemoryWithDetails?.address ?: "") }
+
+    // Vehicle states
+    var vehicleRegistration by remember { mutableStateOf(existingMemoryWithDetails?.parkingDetail?.parkingName ?: "") }
+
+    // Money states
+    var currency by remember { mutableStateOf(existingMemoryWithDetails?.moneyDetail?.currency ?: "INR") }
+    var moneyType by remember { mutableStateOf(existingMemoryWithDetails?.moneyDetail?.type ?: "Lent") }
     
     // Category specific detail states (loaded from relational delegates)
     var amount by remember { mutableStateOf(existingMemoryWithDetails?.amount?.toString() ?: "") }
@@ -118,14 +137,16 @@ fun RememberScreen(
     var medicineDoseMorning by remember { mutableStateOf(existingMemoryWithDetails?.medicineDoseMorning ?: false) }
     var medicineDoseAfternoon by remember { mutableStateOf(existingMemoryWithDetails?.medicineDoseAfternoon ?: false) }
     var medicineDoseNight by remember { mutableStateOf(existingMemoryWithDetails?.medicineDoseNight ?: false) }
-    var morningTime by remember { mutableStateOf("08:00 AM") }
-    var afternoonTime by remember { mutableStateOf("01:00 PM") }
-    var nightTime by remember { mutableStateOf("09:00 PM") }
+    var morningTime by remember { mutableStateOf(existingMemoryWithDetails?.medicineDetail?.morningTime ?: "08:00 AM") }
+    var afternoonTime by remember { mutableStateOf(existingMemoryWithDetails?.medicineDetail?.afternoonTime ?: "01:00 PM") }
+    var nightTime by remember { mutableStateOf(existingMemoryWithDetails?.medicineDetail?.nightTime ?: "09:00 PM") }
     var doctorName by remember { mutableStateOf(existingMemoryWithDetails?.medicineDetail?.doctorName ?: "") }
     var dosage by remember { mutableStateOf(existingMemoryWithDetails?.medicineDetail?.dosage ?: "") }
 
     // Reminder Frequency state (Once vs Daily)
-    var isDailyReminder by remember { mutableStateOf(existingMemoryWithDetails?.memory?.category?.lowercase() == "medicine") }
+    var isDailyReminder by remember {
+        mutableStateOf(existingMemory?.isDailyReminder ?: (existingMemory?.category?.equals("Medicine", ignoreCase = true) == true))
+    }
 
     // Place states
     var contactPerson by remember { mutableStateOf(existingMemoryWithDetails?.placeDetail?.contactPerson ?: "") }
@@ -458,71 +479,68 @@ fun RememberScreen(
             // FLOW SECTION 1: CATEGORY SELECTOR
             // ==========================================
             Text(
-                text = "What do you want to remember?",
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = metrics.titleFontSize),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface
+                text = "CLASSIFICATION",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 0.8.sp
             )
             
-            LazyRow(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(metrics.itemSpacing)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(CategoryRegistry.categories) { catItem ->
-                    val selected = category.lowercase() == catItem.name.lowercase()
-                    val scale by animateFloatAsState(targetValue = if (selected) 1.05f else 1.0f)
-                    val elevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.dp)
-                    val borderStroke = if (selected) {
-                        BorderStroke(2.dp, catItem.color)
-                    } else {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-                    }
-                    
-                    Card(
-                        onClick = {
-                            category = catItem.name
-                        },
-                        modifier = Modifier
-                            .width(110.dp)
-                            .height(95.dp)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .testTag("category_card_${catItem.name.lowercase()}"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selected) {
-                                catItem.color.copy(alpha = 0.15f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            }
-                        ),
-                        border = borderStroke,
-                        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
+                CategoryRegistry.categories.chunked(3).forEach { rowList ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = catItem.icon,
-                                contentDescription = catItem.name,
-                                tint = if (selected) catItem.color else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = LanguageUtils.getString(catItem.name, language),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) catItem.color else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        rowList.forEach { catItem ->
+                            val selected = category.lowercase() == catItem.name.lowercase()
+                            Surface(
+                                onClick = { category = catItem.name },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(76.dp)
+                                    .testTag("category_card_${catItem.name.lowercase()}"),
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) catItem.color.copy(alpha = 0.12f) else Color(0xFF1E2024),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) catItem.color else Color(0xFF3B494B)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = catItem.icon,
+                                        contentDescription = catItem.name,
+                                        tint = if (selected) catItem.color else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = LanguageUtils.getString(catItem.name, language),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) catItem.color else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = catItem.subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        color = if (selected) catItem.color.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -613,46 +631,151 @@ fun RememberScreen(
 
                         // Category specific inputs
                         when (category.lowercase()) {
-                            "money" -> {
+                            "credentials", "credential" -> {
                                 OutlinedTextField(
-                                    value = person,
-                                    onValueChange = { person = it },
-                                    label = { Text("Person Name *") },
-                                    placeholder = { Text("Friend, Vendor...") },
-                                    modifier = Modifier.fillMaxWidth().testTag("money_person_input"),
+                                    value = credentialUsername,
+                                    onValueChange = { credentialUsername = it },
+                                    label = { Text("Username / Email *") },
+                                    placeholder = { Text("user@domain.com or admin") },
+                                    modifier = Modifier.fillMaxWidth().testTag("credential_username_input"),
                                     singleLine = true
                                 )
                                 OutlinedTextField(
-                                    value = amount,
-                                    onValueChange = { amount = it },
-                                    label = { Text("Amount *") },
-                                    placeholder = { Text("500") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().testTag("money_amount_input"),
+                                    value = credentialPassword,
+                                    onValueChange = { credentialPassword = it },
+                                    label = { Text("Password / Secret *") },
+                                    placeholder = { Text("••••••••") },
+                                    visualTransformation = if (credentialPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        IconButton(onClick = { credentialPasswordVisible = !credentialPasswordVisible }) {
+                                            Icon(
+                                                imageVector = if (credentialPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                contentDescription = if (credentialPasswordVisible) "Hide password" else "Show password"
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().testTag("credential_password_input"),
                                     singleLine = true
                                 )
                             }
-                            "parking" -> {
+                            "people", "contacts", "person" -> {
+                                OutlinedTextField(
+                                    value = personPhone,
+                                    onValueChange = { personPhone = it },
+                                    label = { Text("Phone Number *") },
+                                    placeholder = { Text("+1 (555) 000-0000") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    modifier = Modifier.fillMaxWidth().testTag("people_phone_input"),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = personAddress,
+                                    onValueChange = { personAddress = it; locationText = it },
+                                    label = { Text("Address / Location") },
+                                    placeholder = { Text("123 Main St, Suite 400...") },
+                                    modifier = Modifier.fillMaxWidth().testTag("people_address_input"),
+                                    singleLine = true
+                                )
+                            }
+                            "money" -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        onClick = { moneyType = "Lent" },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (moneyType.lowercase() == "lent") Color(0xFF36FFC4).copy(alpha = 0.15f) else Color(0xFF1E2024),
+                                        border = BorderStroke(1.dp, if (moneyType.lowercase() == "lent") Color(0xFF36FFC4) else Color(0xFF3B494B))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(10.dp),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = if (moneyType.lowercase() == "lent") Color(0xFF36FFC4) else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Lent (Owed)", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = if (moneyType.lowercase() == "lent") Color(0xFF36FFC4) else MaterialTheme.colorScheme.onSurface)
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = { moneyType = "Borrowed" },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (moneyType.lowercase() == "borrowed") Color(0xFFFF9100).copy(alpha = 0.15f) else Color(0xFF1E2024),
+                                        border = BorderStroke(1.dp, if (moneyType.lowercase() == "borrowed") Color(0xFFFF9100) else Color(0xFF3B494B))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(10.dp),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.ArrowDownward, contentDescription = null, tint = if (moneyType.lowercase() == "borrowed") Color(0xFFFF9100) else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Borrowed", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = if (moneyType.lowercase() == "borrowed") Color(0xFFFF9100) else MaterialTheme.colorScheme.onSurface)
+                                        }
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    OutlinedTextField(
+                                        value = person,
+                                        onValueChange = { person = it },
+                                        label = { Text("Counterparty Name *") },
+                                        placeholder = { Text("Friend, Vendor...") },
+                                        modifier = Modifier.weight(1.3f).testTag("money_person_input"),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = amount,
+                                        onValueChange = { amount = it },
+                                        label = { Text("Amount *") },
+                                        placeholder = { Text("500") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(1f).testTag("money_amount_input"),
+                                        singleLine = true
+                                    )
+                                }
+                            }
+                            "vehicle", "parking" -> {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    OutlinedTextField(
+                                        value = vehicleName,
+                                        onValueChange = { vehicleName = it },
+                                        label = { Text("Vehicle Name *") },
+                                        placeholder = { Text("Tesla Model 3, Red Sedan...") },
+                                        modifier = Modifier.weight(1f).testTag("vehicle_name_input"),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = vehicleRegistration,
+                                        onValueChange = { vehicleRegistration = it },
+                                        label = { Text("Registration #") },
+                                        placeholder = { Text("TS09EA1234") },
+                                        modifier = Modifier.weight(1f).testTag("vehicle_reg_input"),
+                                        singleLine = true
+                                    )
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     OutlinedTextField(
                                         value = parkingFloor,
                                         onValueChange = { parkingFloor = it },
-                                        label = { Text("Floor *") },
-                                        placeholder = { Text("B2, Floor 4...") },
+                                        label = { Text("Floor / Level *") },
+                                        placeholder = { Text("B2, Level 3...") },
                                         modifier = Modifier.weight(1f).testTag("parking_floor_input"),
                                         singleLine = true
                                     )
                                     OutlinedTextField(
                                         value = parkingSlot,
                                         onValueChange = { parkingSlot = it },
-                                        label = { Text("Slot *") },
-                                        placeholder = { Text("A34, 11...") },
+                                        label = { Text("Bay / Slot *") },
+                                        placeholder = { Text("P-402, 11...") },
                                         modifier = Modifier.weight(1f).testTag("parking_slot_input"),
                                         singleLine = true
                                     )
                                 }
                             }
-                            "document" -> {
+                            "documents", "document" -> {
                                 OutlinedTextField(
                                     value = docType,
                                     onValueChange = { docType = it },
@@ -670,76 +793,61 @@ fun RememberScreen(
                                     singleLine = true
                                 )
                             }
-                            "shopping" -> {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
+                            "places", "place" -> {
+                                OutlinedTextField(
+                                    value = locationText,
+                                    onValueChange = { locationText = it },
+                                    label = { Text("Address / GPS Location *") },
+                                    placeholder = { Text("Building, Street, Landmark...") },
+                                    modifier = Modifier.fillMaxWidth().testTag("place_address_input"),
+                                    singleLine = true
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     OutlinedTextField(
-                                        value = newChecklistItemText,
-                                        onValueChange = { newChecklistItemText = it },
-                                        placeholder = { Text("Add checklist/shopping item...") },
-                                        modifier = Modifier.weight(1f).testTag("shopping_item_input"),
+                                        value = contactPerson,
+                                        onValueChange = { contactPerson = it },
+                                        label = { Text("Contact Person") },
+                                        placeholder = { Text("Host, Concierge...") },
+                                        modifier = Modifier.weight(1f).testTag("place_contact_input"),
                                         singleLine = true
                                     )
-                                    Button(
-                                        onClick = {
-                                            if (newChecklistItemText.trim().isNotEmpty()) {
-                                                checklistItems.add(Pair(newChecklistItemText.trim(), false))
-                                                newChecklistItemText = ""
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = activeCategoryColor)
-                                    ) {
-                                        Icon(imageVector = Icons.Default.Add, contentDescription = "Add Item")
-                                    }
+                                    OutlinedTextField(
+                                        value = urlLinkText,
+                                        onValueChange = { urlLinkText = it },
+                                        label = { Text("Map / Web Link") },
+                                        placeholder = { Text("https://...") },
+                                        modifier = Modifier.weight(1f).testTag("place_url_input"),
+                                        singleLine = true
+                                    )
                                 }
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                                        .padding(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    if (checklistItems.isEmpty()) {
-                                        Text(
-                                            text = "No items in list yet * (Add at least one)",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                            modifier = Modifier.padding(8.dp)
-                                        )
-                                    } else {
-                                        checklistItems.forEachIndexed { index, pair ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Checkbox(
-                                                        checked = pair.second,
-                                                        onCheckedChange = { checked ->
-                                                            checklistItems[index] = pair.copy(second = checked)
-                                                        }
-                                                    )
-                                                    Text(text = pair.first, style = MaterialTheme.typography.bodyMedium)
-                                                }
-                                                IconButton(
-                                                    onClick = { checklistItems.removeAt(index) },
-                                                    modifier = Modifier.size(36.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Close,
-                                                        contentDescription = "Remove item",
-                                                        tint = Color(0xFFEF5350)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                            }
+                            "wishlist", "shopping", "gift idea" -> {
+                                OutlinedTextField(
+                                    value = wishProduct,
+                                    onValueChange = { wishProduct = it },
+                                    label = { Text("Product / Gift Idea *") },
+                                    placeholder = { Text("Sony Headphones, Watch...") },
+                                    modifier = Modifier.fillMaxWidth().testTag("wish_product_input"),
+                                    singleLine = true
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    OutlinedTextField(
+                                        value = priceText,
+                                        onValueChange = { priceText = it },
+                                        label = { Text("Price (₹)") },
+                                        placeholder = { Text("4999") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(1f).testTag("wish_price_input"),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = urlLinkText,
+                                        onValueChange = { urlLinkText = it },
+                                        label = { Text("Store / Item Link") },
+                                        placeholder = { Text("https://amazon.in/...") },
+                                        modifier = Modifier.weight(1.3f).testTag("wish_url_input"),
+                                        singleLine = true
+                                    )
                                 }
                             }
                             "medicine" -> {
@@ -1812,7 +1920,7 @@ fun RememberScreen(
                         when (category.lowercase()) {
                             "money" -> {
                                 if (person.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please enter the person's name", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Please enter the counterparty name", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                                 if (amount.trim().isNotEmpty() && amount.trim().toDoubleOrNull() == null) {
@@ -1820,15 +1928,27 @@ fun RememberScreen(
                                     return@Button
                                 }
                             }
-                            "parking" -> {
-                                if (parkingFloor.trim().isEmpty() && parkingSlot.trim().isEmpty() && locationText.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please provide floor, slot, or parking location details", Toast.LENGTH_SHORT).show()
+                            "vehicle", "parking" -> {
+                                if (parkingFloor.trim().isEmpty() && parkingSlot.trim().isEmpty() && vehicleName.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please provide vehicle name, floor, or slot details", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                             }
-                            "document" -> {
-                                if (docNumber.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please enter the document number", Toast.LENGTH_SHORT).show()
+                            "documents", "document" -> {
+                                if (docNumber.trim().isEmpty() && docType.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please enter the document details", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                            }
+                            "credentials", "credential" -> {
+                                if (credentialUsername.trim().isEmpty() && credentialPassword.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please provide username or password details", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                            }
+                            "people", "contacts" -> {
+                                if (personPhone.trim().isEmpty() && person.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please enter person name or phone number", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                             }
@@ -1843,7 +1963,13 @@ fun RememberScreen(
                         // Build memory object
                         val memory = Memory(
                             id = existingMemory?.id ?: 0,
-                            title = title.trim(),
+                            title = title.trim().ifEmpty {
+                                when (category.lowercase()) {
+                                    "credentials", "credential" -> credentialAccount.trim().ifEmpty { "Credentials" }
+                                    "people", "contacts" -> person.trim().ifEmpty { "Contact" }
+                                    else -> "Remember $category"
+                                }
+                            },
                             description = description.trim(),
                             category = category,
                             createdDate = existingMemory?.createdDate ?: System.currentTimeMillis(),
@@ -1851,7 +1977,7 @@ fun RememberScreen(
                             reminderDate = reminderTimestamp,
                             priority = priority,
                             status = existingMemory?.status ?: "Active",
-                            location = if (category.lowercase() == "parking" || category.lowercase() == "place") locationText.trim().ifEmpty { null } else null,
+                            location = if (category.lowercase() in listOf("parking", "vehicle", "place", "places", "people", "contacts")) (locationText.trim().ifEmpty { personAddress.trim() }).ifEmpty { null } else null,
                             latitude = existingMemory?.latitude,
                             longitude = existingMemory?.longitude,
                             photoPath = photoPathState,
@@ -1868,22 +1994,22 @@ fun RememberScreen(
                                 memoryId = memory.id,
                                 personName = person.trim(),
                                 amount = amount.trim().toDoubleOrNull() ?: 0.0,
-                                currency = "INR",
-                                type = "General",
+                                currency = currency.trim().ifEmpty { "INR" },
+                                type = moneyType.trim(),
                                 dueDate = existingMemoryWithDetails?.moneyDetail?.dueDate,
                                 status = if (isPaid) "Returned" else "Pending",
                                 receiptPhotoPath = photoPathState
                             )
-                            "parking" -> ParkingDetail(
+                            "vehicle", "parking" -> ParkingDetail(
                                 memoryId = memory.id,
                                 floorLevel = parkingFloor.trim(),
                                 slotNumber = parkingSlot.trim(),
-                                parkingName = locationText.trim(),
-                                gpsLocationDescription = "",
+                                parkingName = vehicleRegistration.trim().ifEmpty { locationText.trim() },
+                                gpsLocationDescription = locationText.trim(),
                                 vehicleName = vehicleName.trim(),
                                 photoPath = photoPathState
                             )
-                            "document" -> DocumentDetail(
+                            "documents", "document" -> DocumentDetail(
                                 memoryId = memory.id,
                                 documentType = docType.trim(),
                                 documentNumber = docNumber.trim(),
@@ -1910,7 +2036,10 @@ fun RememberScreen(
                                 doctorName = doctorName.trim(),
                                 prescriptionPhotoPath = photoPathState,
                                 startDate = existingMemoryWithDetails?.medicineDetail?.startDate,
-                                endDate = existingMemoryWithDetails?.medicineDetail?.endDate
+                                endDate = existingMemoryWithDetails?.medicineDetail?.endDate,
+                                morningTime = morningTime,
+                                afternoonTime = afternoonTime,
+                                nightTime = nightTime
                             )
                             "wishlist" -> WishlistDetail(
                                 memoryId = memory.id,
@@ -1927,13 +2056,31 @@ fun RememberScreen(
                                 budget = priceText.trim().toDoubleOrNull(),
                                 purchaseStatus = existingMemoryWithDetails?.giftDetail?.purchaseStatus ?: "Pending"
                             )
-                            "place" -> PlaceDetail(
+                            "places", "place" -> PlaceDetail(
                                 memoryId = memory.id,
                                 placeName = title.trim(),
                                 address = locationText.trim(),
                                 gpsLocation = "",
                                 contactPerson = contactPerson.trim(),
                                 website = urlLinkText.trim(),
+                                photoPath = photoPathState
+                            )
+                            "credentials", "credential" -> PlaceDetail(
+                                memoryId = memory.id,
+                                placeName = title.trim().ifEmpty { credentialAccount.trim() },
+                                address = credentialUsername.trim(),
+                                gpsLocation = credentialPassword.trim(),
+                                contactPerson = "",
+                                website = "",
+                                photoPath = photoPathState
+                            )
+                            "people", "contacts" -> PlaceDetail(
+                                memoryId = memory.id,
+                                placeName = title.trim().ifEmpty { person.trim() },
+                                address = personAddress.trim().ifEmpty { locationText.trim() },
+                                gpsLocation = "",
+                                contactPerson = personPhone.trim(),
+                                website = "",
                                 photoPath = photoPathState
                             )
                             else -> null

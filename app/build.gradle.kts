@@ -21,6 +21,9 @@ android {
     versionName = "1.2"  //"1.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+    buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
+    buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
   }
 
   signingConfigs {
@@ -38,6 +41,15 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      val releaseAppId = providers.gradleProperty("ADMOB_APP_ID")
+        .orElse(providers.provider { System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713" })
+        .get()
+      manifestPlaceholders["admobAppId"] = releaseAppId
+      buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAppId\"")
+      val releaseBannerId = providers.gradleProperty("ADMOB_BANNER_AD_UNIT_ID")
+        .orElse(providers.provider { System.getenv("ADMOB_BANNER_AD_UNIT_ID") ?: "" })
+        .get()
+      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$releaseBannerId\"")
       // Only apply release signing when STORE_PASSWORD and KEY_PASSWORD are provided
       if (System.getenv("STORE_PASSWORD") != null && System.getenv("KEY_PASSWORD") != null) {
         signingConfig = signingConfigs.getByName("release")
@@ -60,6 +72,19 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+}
+
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+androidComponents {
+  onVariants(selector().withBuildType("debug")) { variant ->
+    variant.outputs.forEach { output ->
+      output.versionCode.set(4)
+      output.versionName.set("1.3-debug")
+    }
   }
 }
 
@@ -96,7 +121,10 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
+  implementation(libs.gma.nextgen)
+  implementation(libs.ump)
   implementation(libs.androidx.concurrent.futures)
+  implementation("com.google.guava:listenablefuture:1.0")
   // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)

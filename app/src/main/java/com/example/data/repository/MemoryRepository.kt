@@ -14,6 +14,7 @@ class MemoryRepository(
     val archivedMemories: Flow<List<MemoryWithDetails>> = memoryDao.getArchivedMemories()
     val trashMemories: Flow<List<MemoryWithDetails>> = memoryDao.getTrashMemories()
     val activeReminders: Flow<List<MemoryWithDetails>> = memoryDao.getActiveReminders()
+    val allMemories: Flow<List<MemoryWithDetails>> = memoryDao.getAllMemoriesWithDetails()
 
     suspend fun getMemoryById(id: Int): MemoryWithDetails? {
         return memoryDao.getMemoryById(id)
@@ -72,7 +73,12 @@ class MemoryRepository(
     }
 
     suspend fun emptyTrash() {
-        memoryDao.emptyTrash()    }
+        memoryDao.emptyTrash()
+    }
+
+    suspend fun updateMoneyDetail(detail: MoneyDetail) {
+        memoryDao.insertMoneyDetail(detail)
+    }
 
     suspend fun clearAll() {
         memoryDao.clearAll()
@@ -83,14 +89,16 @@ class MemoryRepository(
         memories.forEach { memoryWithDetails ->
             val baseMemory = memoryWithDetails.memory.copy(id = 0)
             val detail = when (baseMemory.category.lowercase()) {
-                "parking" -> memoryWithDetails.parkingDetail
+                "vehicle", "parking" -> memoryWithDetails.parkingDetail
                 "money" -> memoryWithDetails.moneyDetail
-                "document" -> memoryWithDetails.documentDetail
+                "documents", "document" -> memoryWithDetails.documentDetail
                 "medicine" -> memoryWithDetails.medicineDetail
                 "shopping" -> memoryWithDetails.shoppingDetail
-                "place" -> memoryWithDetails.placeDetail
+                "places", "place" -> memoryWithDetails.placeDetail
                 "gift idea" -> memoryWithDetails.giftDetail
                 "wishlist" -> memoryWithDetails.wishlistDetail
+                "people", "contacts" -> memoryWithDetails.placeDetail ?: memoryWithDetails.giftDetail
+                "credentials" -> memoryWithDetails.placeDetail
                 else -> null
             }
             saveMemoryWithDetails(baseMemory, detail)

@@ -19,8 +19,12 @@ interface MemoryDao {
     fun getTrashMemories(): Flow<List<MemoryWithDetails>>
 
     @Transaction
-    @Query("SELECT * FROM memories WHERE status = 'Active' AND reminderDate IS NOT NULL ORDER BY reminderDate ASC")
+    @Query("SELECT * FROM memories WHERE status = 'Active' AND (reminderDate IS NOT NULL OR category = 'Medicine') ORDER BY reminderDate ASC")
     fun getActiveReminders(): Flow<List<MemoryWithDetails>>
+
+    @Transaction
+    @Query("SELECT * FROM memories")
+    fun getAllMemoriesWithDetails(): Flow<List<MemoryWithDetails>>
 
     @Transaction
     @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
