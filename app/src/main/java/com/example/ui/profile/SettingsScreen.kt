@@ -30,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.MemoryCard
+import com.example.ui.theme.AppTypography
+import com.example.ui.theme.LocalAppTheme
+import com.example.ui.theme.ThemeRegistry
 import com.example.ui.utils.CategoryRegistry
 import com.example.ui.utils.LanguageUtils
 import com.example.ui.utils.LocalResponsiveMetrics
@@ -54,6 +57,7 @@ fun SettingsScreen(
     updateViewModel: UpdateViewModel,
     onNavigateToRemember: (memoryId: Int?, category: String?) -> Unit,
     onNavigateToAppVersion: () -> Unit,
+    onNavigateToThemes: () -> Unit = {},
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
@@ -82,6 +86,19 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val metrics = LocalResponsiveMetrics.current
 
+    val appTheme = LocalAppTheme.current
+    val VaultDarkBg = MaterialTheme.colorScheme.background
+    val VaultSurface = MaterialTheme.colorScheme.surface
+    val VaultSurfaceHigh = MaterialTheme.colorScheme.surfaceVariant
+    val VaultBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
+    val CyberBlue = MaterialTheme.colorScheme.primary
+    val MintGreen = appTheme.success
+    val AmberGold = appTheme.warning
+    val CoralRed = MaterialTheme.colorScheme.error
+    val onPrimaryText = MaterialTheme.colorScheme.onPrimary
+    val onSurfaceText = MaterialTheme.colorScheme.onSurface
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+
     LaunchedEffect(Unit) {
         updateViewModel.checkForUpdates(isAutoCheck = true)
     }
@@ -94,7 +111,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(VaultDarkBg)
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -106,12 +123,12 @@ fun SettingsScreen(
                             text = LanguageUtils.getString("settings_tab", language),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Black,
-                            color = Color.White
+                            color = onSurfaceText
                         )
                         Text(
                             text = "Vault Configuration & Security Controls",
-                            fontSize = 12.sp,
-                            color = Color(0xFF8E918F)
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedText
                         )
                     }
 
@@ -138,7 +155,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = metrics.horizontalPadding, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
@@ -175,10 +192,8 @@ fun SettingsScreen(
                             }
                             Text(
                                 text = "VAULT TELEMETRY",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                color = CyberBlue,
-                                letterSpacing = 0.8.sp
+                                style = AppTypography.sectionOverline,
+                                color = CyberBlue
                             )
                         }
 
@@ -188,9 +203,8 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = "HEALTHY",
+                                style = AppTypography.badge,
                                 color = MintGreen,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -198,23 +212,31 @@ fun SettingsScreen(
 
                     // 3-Column Count Matrix
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         StatTile(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             label = "ACTIVE",
                             count = "${activeMemories.size}",
                             color = CyberBlue
                         )
                         StatTile(
-                            modifier = Modifier.weight(1f),
-                            label = "COLD STORAGE",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            label = "ARCHIVED",
                             count = "${archivedMemories.size}",
                             color = AmberGold
                         )
                         StatTile(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             label = "TRASH",
                             count = "${trashMemories.size}",
                             color = CoralRed
@@ -226,19 +248,28 @@ fun SettingsScreen(
                     // Category Distribution
                     Text(
                         "CLASSIFICATION DISTRIBUTION",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color(0xFF8E918F),
-                        letterSpacing = 0.8.sp
+                        style = AppTypography.sectionOverline,
+                        color = mutedText
                     )
 
-                    CategoryRegistry.categories.forEach { catItem ->
-                        val count = (activeMemories + archivedMemories).count { it.memory.category.lowercase() == catItem.name.lowercase() }
-                        if (count > 0) {
+                    val distributionRows = CategoryRegistry.categories.mapNotNull { catItem ->
+                        val count = (activeMemories + archivedMemories).count {
+                            CategoryRegistry.getCategoryItem(it.memory.category).name.equals(catItem.name, ignoreCase = true)
+                        }
+                        if (count > 0) catItem to count else null
+                    }
+                    if (distributionRows.isEmpty()) {
+                        Text(
+                            text = "No active records yet.",
+                            color = mutedText,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        distributionRows.forEach { (catItem, count) ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
+                                    .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -262,14 +293,14 @@ fun SettingsScreen(
                                     }
                                     Text(
                                         text = LanguageUtils.getString(catItem.name, language),
-                                        color = Color.White,
+                                        color = onSurfaceText,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
                                 Text(
-                                    text = "$count records",
-                                    color = Color(0xFF8E918F),
+                                    text = "$count ${if (count == 1) "record" else "records"}",
+                                    color = mutedText,
                                     fontSize = 12.sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold
@@ -313,30 +344,21 @@ fun SettingsScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(MintGreen)
-                                    )
-                                    Text(
-                                        text = "LAYER: COLD STORAGE & RECOVERY",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = AmberGold,
-                                        letterSpacing = 0.6.sp
-                                    )
-                                }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "LAYER: COLD STORAGE & RECOVERY",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = AmberGold,
+                                    letterSpacing = 0.6.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 Text(
                                     text = "Archived Vault & Trash Bin",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = onSurfaceText
                                 )
                             }
                         }
@@ -344,7 +366,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = if (isColdStorageExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = "Toggle",
-                            tint = Color(0xFFC4C7C5)
+                            tint = mutedText
                         )
                     }
 
@@ -477,95 +499,84 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. THEME SELECTION BENTO
+            // 3. APPEARANCE & THEMES (Navigates to dedicated Theme Gallery)
+            val currentThemeDef = ThemeRegistry.resolve(themeKey)
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToThemes),
                 colors = CardDefaults.cardColors(containerColor = VaultSurface),
                 shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, VaultBorder)
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(CyberBlue.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(imageVector = Icons.Default.Palette, contentDescription = "Themes", tint = CyberBlue, modifier = Modifier.size(16.dp))
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = "Appearance & Themes",
+                                tint = CyberBlue,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        Text(
-                            text = "AESTHETICS & THEMES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = CyberBlue,
-                            letterSpacing = 0.8.sp
-                        )
-                    }
-
-                    val themesList = listOf(
-                        Triple("dark", "Dark Vibe", Color(0xFF131316)),
-                        Triple("light", "Light Vibe", Color(0xFFF4F5F8)),
-                        Triple("amoled", "AMOLED Black", Color(0xFF000000)),
-                        Triple("blue", "Cyber Blue", Color(0xFF0A192F)),
-                        Triple("green", "Mint Green", Color(0xFF0F1E15)),
-                        Triple("purple", "Neon Velvet", Color(0xFF12001F))
-                    )
-
-                    val columns = 2
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (i in themesList.indices step columns) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Appearance & Themes",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = onSurfaceText
+                            )
+                            Text(
+                                text = "${currentThemeDef.name} • ${ThemeRegistry.themes.size} multi-color themes",
+                                fontSize = 11.sp,
+                                color = mutedText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier.padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                for (j in 0 until columns) {
-                                    if (i + j < themesList.size) {
-                                        val (key, label, previewBg) = themesList[i + j]
-                                        val selected = themeKey.lowercase() == key.lowercase()
-
-                                        Surface(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clickable { viewModel.updateTheme(key) },
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = previewBg,
-                                            border = BorderStroke(
-                                                width = if (selected) 2.dp else 1.dp,
-                                                color = if (selected) CyberBlue else VaultBorder
-                                            )
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (key == "light") Color.Black else Color.White,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                if (selected) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.CheckCircle,
-                                                        contentDescription = "Selected",
-                                                        tint = CyberBlue,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                listOf(
+                                    currentThemeDef.colorScheme.background,
+                                    currentThemeDef.colorScheme.primary,
+                                    currentThemeDef.colorScheme.secondary,
+                                    currentThemeDef.colorScheme.tertiary
+                                ).forEach { swatch ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(swatch)
+                                            .border(0.5.dp, VaultBorder, CircleShape)
+                                    )
                                 }
                             }
                         }
                     }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Open Themes",
+                        tint = mutedText,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
@@ -589,18 +600,15 @@ fun SettingsScreen(
                         }
                         Text(
                             text = "BACKUP & LOCAL SYNC",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = MintGreen,
-                            letterSpacing = 0.8.sp
+                            style = AppTypography.sectionOverline,
+                            color = MintGreen
                         )
                     }
 
                     Text(
                         "Export complete database records, categories, and attachments to a local JSON file, or restore from a previous backup. Exported files are not encrypted.",
-                        fontSize = 12.sp,
-                        color = Color(0xFF8E918F),
-                        lineHeight = 18.sp
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mutedText
                     )
 
                     Row(
@@ -611,29 +619,47 @@ fun SettingsScreen(
                             onClick = onExportBackup,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("export_backup_button"),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, VaultBorder)
                         ) {
                             Icon(imageVector = Icons.Default.Save, contentDescription = "Export", tint = CyberBlue, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Export Backup", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                "Export Backup",
+                                color = onSurfaceText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         Button(
                             onClick = { showImportConfirmation = true },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("import_backup_button"),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = VaultSurfaceHigh),
                             border = BorderStroke(1.dp, VaultBorder)
                         ) {
                             Icon(imageVector = Icons.Default.Folder, contentDescription = "Import", tint = MintGreen, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Restore Backup", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                "Restore Backup",
+                                color = onSurfaceText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -664,10 +690,8 @@ fun SettingsScreen(
                             }
                             Text(
                                 "SYSTEM INTEGRITY & VERSION",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                color = CyberBlue,
-                                letterSpacing = 0.8.sp
+                                style = AppTypography.sectionOverline,
+                                color = CyberBlue
                             )
                         }
 
@@ -699,7 +723,7 @@ fun SettingsScreen(
                     StitchSettingsListItem(
                         icon = Icons.AutoMirrored.Filled.Feed,
                         title = "Release Notes",
-                        subtitle = "View changelog and cryptographic build signatures",
+                        subtitle = "View latest version changelog and release details",
                         onClick = {
                             if (latestReleaseInfo == null) updateViewModel.checkForUpdates(isAutoCheck = true)
                             showReleaseNotesDialog = true
@@ -710,7 +734,7 @@ fun SettingsScreen(
                         StitchSettingsListItem(
                             icon = Icons.Default.Tune,
                             title = "Ad privacy choices",
-                            subtitle = "Review or change your advertising consent",
+                            subtitle = "Review or update advertising consent",
                             onClick = { (context as? Activity)?.let(AdsManager::showPrivacyOptions) }
                         )
                     }
@@ -718,14 +742,14 @@ fun SettingsScreen(
                     StitchSettingsListItem(
                         icon = Icons.Default.Security,
                         title = "Privacy Policy",
-                        subtitle = "On-device records and advertising data practices",
+                        subtitle = "Local storage and ad data practices",
                         onClick = { showPrivacyDialog = true }
                     )
 
                     StitchSettingsListItem(
                         icon = Icons.Default.Share,
                         title = "Share Forgot App",
-                        subtitle = "Transmit APK installer directly to another device",
+                        subtitle = "Share APK installer with another device",
                         onClick = { updateViewModel.shareApp() }
                     )
                 }
@@ -739,8 +763,8 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showImportConfirmation = false },
             containerColor = VaultSurface,
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFFC4C7C5),
+            titleContentColor = onSurfaceText,
+            textContentColor = mutedText,
             shape = RoundedCornerShape(20.dp),
             title = { Text("Replace app data?", fontWeight = FontWeight.Black) },
             text = {
@@ -748,7 +772,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showImportConfirmation = false }) {
-                    Text("Cancel", color = Color(0xFFC4C7C5))
+                    Text("Cancel", color = mutedText)
                 }
             },
             confirmButton = {
@@ -760,7 +784,7 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = CyberBlue),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Continue", color = Color(0xFF002022), fontWeight = FontWeight.Black)
+                    Text("Continue", color = onPrimaryText, fontWeight = FontWeight.Black)
                 }
             }
         )
@@ -771,8 +795,8 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
             containerColor = VaultSurface,
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFFC4C7C5),
+            titleContentColor = onSurfaceText,
+            textContentColor = mutedText,
             shape = RoundedCornerShape(20.dp),
             title = { Text("Privacy Policy", fontWeight = FontWeight.Black) },
             text = {
@@ -790,7 +814,7 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = CyberBlue),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("I Understand", color = Color(0xFF002022), fontWeight = FontWeight.Black)
+                    Text("I Understand", color = onPrimaryText, fontWeight = FontWeight.Black)
                 }
             }
         )
@@ -801,8 +825,8 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showReleaseNotesDialog = false },
             containerColor = VaultSurface,
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFFC4C7C5),
+            titleContentColor = onSurfaceText,
+            textContentColor = mutedText,
             shape = RoundedCornerShape(20.dp),
             title = { Text("What's New in Forgot", fontWeight = FontWeight.Black) },
             text = {
@@ -816,9 +840,9 @@ fun SettingsScreen(
                     if (release != null) {
                         Text("Version ${release.tagName}", fontWeight = FontWeight.Black, color = CyberBlue, fontSize = 16.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text(text = buildFormattedReleaseNotes(release.body), color = Color.White)
+                        Text(text = buildFormattedReleaseNotes(release.body), color = onSurfaceText)
                     } else {
-                        Text("Check for updates to inspect latest notes.", color = Color(0xFF8E918F))
+                        Text("Check for updates to inspect latest notes.", color = mutedText)
                     }
                 }
             },
@@ -828,7 +852,7 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = CyberBlue),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Close", color = Color(0xFF002022), fontWeight = FontWeight.Black)
+                    Text("Close", color = onPrimaryText, fontWeight = FontWeight.Black)
                 }
             }
         )
@@ -845,25 +869,27 @@ private fun StatTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = VaultSurfaceHigh,
-        border = BorderStroke(1.dp, VaultBorder)
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = label,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                color = Color(0xFF8E918F),
-                letterSpacing = 0.6.sp
+                style = AppTypography.badge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = count,
-                fontSize = 18.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Black,
+                style = AppTypography.statNumber,
                 color = color
             )
         }
@@ -883,8 +909,8 @@ private fun StitchSettingsListItem(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        color = VaultSurfaceHigh,
-        border = BorderStroke(1.dp, VaultBorder)
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Row(
             modifier = Modifier
@@ -902,7 +928,7 @@ private fun StitchSettingsListItem(
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = CyberBlue,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     if (showBadge) {
@@ -915,15 +941,26 @@ private fun StitchSettingsListItem(
                         )
                     }
                 }
-                Column {
-                    Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text(text = subtitle, fontSize = 11.sp, color = Color(0xFF8E918F), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = "Go",
-                tint = Color(0xFF8E918F),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
         }

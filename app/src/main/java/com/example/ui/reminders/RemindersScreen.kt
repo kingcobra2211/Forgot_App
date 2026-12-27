@@ -110,8 +110,8 @@ fun RemindersScreen(
                 ) {
                     Text(
                         text = LanguageUtils.getString("reminders_tab", language),
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     // View Mode Toggle
@@ -493,12 +493,12 @@ fun RemindersScreen(
                         ) {
                             Text(
                                 text = "No reminders scheduled for today.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
                     }
@@ -564,12 +564,12 @@ fun RemindersScreen(
                         ) {
                             Text(
                                 text = "No upcoming reminders scheduled.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
                     }

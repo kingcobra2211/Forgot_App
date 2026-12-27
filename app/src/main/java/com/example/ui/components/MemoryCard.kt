@@ -646,6 +646,114 @@ fun MemoryCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Footer Section: Date / Reminders and Toolbar Actions with 48dp Touch Targets
+            val hasInlineReminderActions = memory.reminderDate != null && (onSnoozeReminder != null || onClearReminder != null)
+            if (hasInlineReminderActions) {
+                val reminderStr = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(memory.reminderDate!!))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFFF3E0))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = "Active Reminder Scheduled",
+                                    tint = Color(0xFFE65100),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = reminderStr,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFE65100),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        if (onSnoozeReminder != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                    .clickable { onSnoozeReminder() }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "+1 Day",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        if (onClearReminder != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFF66BB6A).copy(alpha = 0.18f))
+                                    .clickable { onClearReminder() }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "Done",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF4CAF50),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onArchiveToggle, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                imageVector = if (memory.status == "Archived") Icons.Default.Unarchive else Icons.Default.Archive,
+                                contentDescription = if (memory.status == "Archived") "Unarchive memory" else "Archive memory",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        if (memory.status != "Trash") {
+                            IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Edit memory details",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        IconButton(onClick = { showDeleteConfirmationDialog = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                imageVector = if (memory.status == "Trash") Icons.Default.DeleteForever else Icons.Default.Delete,
+                                contentDescription = if (memory.status == "Trash") "Delete memory permanently" else "Move memory to trash",
+                                tint = if (memory.status == "Trash") Color(0xFFEF5350) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -658,62 +766,28 @@ fun MemoryCard(
                 ) {
                     if (memory.reminderDate != null) {
                         val reminderStr = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(memory.reminderDate))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFFFFF3E0))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.NotificationsActive,
-                                        contentDescription = "Active Reminder Scheduled",
-                                        tint = Color(0xFFE65100),
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = reminderStr,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFE65100),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                            if (onSnoozeReminder != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                        .clickable { onSnoozeReminder() }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = "+1 Day",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                            }
-                            if (onClearReminder != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF66BB6A).copy(alpha = 0.15f))
-                                        .clickable { onClearReminder() }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = "Done",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF2E7D32),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
-                                    )
-                                }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFFF3E0))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = "Active Reminder Scheduled",
+                                    tint = Color(0xFFE65100),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = reminderStr,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFE65100),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     } else {
@@ -728,14 +802,10 @@ fun MemoryCard(
 
                 // Right aligned action buttons for Archive, Edit, Delete
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Archive Toggle Button
-                    IconButton(
-                        onClick = onArchiveToggle,
-                        modifier = Modifier.size(38.dp)
-                    ) {
+                    IconButton(onClick = onArchiveToggle, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = if (memory.status == "Archived") Icons.Default.Unarchive else Icons.Default.Archive,
                             contentDescription = if (memory.status == "Archived") "Unarchive memory" else "Archive memory",
@@ -743,13 +813,8 @@ fun MemoryCard(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-
-                    // Edit Button (Only if not in Trash)
                     if (memory.status != "Trash") {
-                        IconButton(
-                            onClick = onEdit,
-                            modifier = Modifier.size(38.dp)
-                        ) {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = "Edit memory details",
@@ -758,12 +823,7 @@ fun MemoryCard(
                             )
                         }
                     }
-
-                    // Delete Button with confirmation dialog
-                    IconButton(
-                        onClick = { showDeleteConfirmationDialog = true },
-                        modifier = Modifier.size(38.dp)
-                    ) {
+                    IconButton(onClick = { showDeleteConfirmationDialog = true }, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = if (memory.status == "Trash") Icons.Default.DeleteForever else Icons.Default.Delete,
                             contentDescription = if (memory.status == "Trash") "Delete memory permanently" else "Move memory to trash",
@@ -772,6 +832,7 @@ fun MemoryCard(
                         )
                     }
                 }
+            }
             }
         }
     }

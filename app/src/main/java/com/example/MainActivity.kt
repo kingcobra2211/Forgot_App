@@ -64,7 +64,10 @@ import com.example.ui.profile.SettingsScreen
 import com.example.ui.remember.RememberScreen
 import com.example.ui.reminders.RemindersScreen
 import com.example.ui.search.SearchScreen
+import com.example.ui.theme.AppTypography
 import com.example.ui.theme.ForgotTheme
+import com.example.ui.theme.ThemeRegistry
+import com.example.ui.theme.ThemesScreen
 import com.example.ui.utils.CategoryRegistry
 import com.example.ui.utils.LanguageUtils
 import com.example.ui.utils.LocalResponsiveMetrics
@@ -88,8 +91,9 @@ class MainActivity : ComponentActivity() {
             val language by viewModel.language.collectAsState()
 
             ForgotTheme(themeKey = themeKey) {
+                val activeTheme = ThemeRegistry.resolve(themeKey)
                 SideEffect {
-                    val useDarkSystemBarIcons = themeKey.equals("light", ignoreCase = true)
+                    val useDarkSystemBarIcons = !activeTheme.isDark
                     WindowInsetsControllerCompat(window, window.decorView).apply {
                         isAppearanceLightStatusBars = useDarkSystemBarIcons
                         isAppearanceLightNavigationBars = useDarkSystemBarIcons
@@ -267,33 +271,38 @@ fun MainAppCoordinator(
             bottomBar = {
                 val isPrimaryScreen = currentRoute in listOf("home", "search", "reminders", "settings")
                 if (isPrimaryScreen && isCompact) {
+                    val navBg = MaterialTheme.colorScheme.surface
+                    val navBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    val navActive = MaterialTheme.colorScheme.primary
+                    val navOnActive = MaterialTheme.colorScheme.onPrimary
+                    val navInactive = MaterialTheme.colorScheme.onSurfaceVariant
                     NavigationBar(
                         modifier = Modifier
                             .testTag("app_bottom_navigation")
-                            .border(BorderStroke(1.dp, Color(0xFF282A2E))),
+                            .border(BorderStroke(1.dp, navBorder)),
                         tonalElevation = 0.dp,
-                        containerColor = Color(0xFF111317),
-                        contentColor = Color.White,
+                        containerColor = navBg,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         windowInsets = NavigationBarDefaults.windowInsets
                     ) {
                         // Home
                         NavigationBarItem(
                             selected = currentRoute == "home",
                             onClick = { navController.navigate("home") { popUpTo("home") { inclusive = false } } },
-                            icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Home", tint = if (currentRoute == "home") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
+                            icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Home", tint = if (currentRoute == "home") navActive else navInactive) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("home_tab", language),
-                                    fontWeight = if (currentRoute == "home") FontWeight.Bold else FontWeight.Medium,
-                                    color = if (currentRoute == "home") Color(0xFF00F0FF) else Color(0xFF8E918F),
-                                    fontSize = 11.sp,
+                                    style = AppTypography.navLabel,
+                                    fontWeight = if (currentRoute == "home") FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (currentRoute == "home") navActive else navInactive,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                                indicatorColor = navActive.copy(alpha = 0.15f)
                             )
                         )
 
@@ -301,50 +310,51 @@ fun MainAppCoordinator(
                         NavigationBarItem(
                             selected = currentRoute == "search",
                             onClick = { navController.navigate("search") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = if (currentRoute == "search") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
+                            icon = { Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = if (currentRoute == "search") navActive else navInactive) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("search_tab", language),
-                                    fontWeight = if (currentRoute == "search") FontWeight.Bold else FontWeight.Medium,
-                                    color = if (currentRoute == "search") Color(0xFF00F0FF) else Color(0xFF8E918F),
-                                    fontSize = 11.sp,
+                                    style = AppTypography.navLabel,
+                                    fontWeight = if (currentRoute == "search") FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (currentRoute == "search") navActive else navInactive,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                                indicatorColor = navActive.copy(alpha = 0.15f)
                             )
                         )
 
-                        // Quick Add (Raised Glowing Cyber Blue Button)
+                        // Quick Add (Centered accent FAB aligned with siblings)
                         NavigationBarItem(
                             selected = false,
                             onClick = { showQuickAddDialog = true },
                             icon = {
                                 Box(
                                     modifier = Modifier
-                                        .size(42.dp)
+                                        .size(32.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF00F0FF)),
+                                        .background(navActive),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
                                         contentDescription = "Quick Add",
-                                        tint = Color(0xFF002022),
-                                        modifier = Modifier.size(24.dp)
+                                        tint = navOnActive,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             },
                             label = {
                                 Text(
-                                    text = LanguageUtils.getString("quick_add", language),
+                                    text = "Add",
+                                    style = AppTypography.navLabel,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF00F0FF),
-                                    fontSize = 11.sp,
+                                    color = navActive,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
@@ -358,20 +368,21 @@ fun MainAppCoordinator(
                         NavigationBarItem(
                             selected = currentRoute == "reminders",
                             onClick = { navController.navigate("reminders") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Notifications, contentDescription = "Reminders", tint = if (currentRoute == "reminders") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
+                            icon = { Icon(imageVector = Icons.Default.Notifications, contentDescription = "Reminders", tint = if (currentRoute == "reminders") navActive else navInactive) },
                             label = {
                                 Text(
-                                    text = LanguageUtils.getString("reminders_tab", language),
-                                    fontWeight = if (currentRoute == "reminders") FontWeight.Bold else FontWeight.Medium,
-                                    color = if (currentRoute == "reminders") Color(0xFF00F0FF) else Color(0xFF8E918F),
-                                    fontSize = 11.sp,
+                                    text = if (language == "telugu") LanguageUtils.getString("reminders_tab", language) else "Alerts",
+                                    style = AppTypography.navLabel,
+                                    fontWeight = if (currentRoute == "reminders") FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (currentRoute == "reminders") navActive else navInactive,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                                indicatorColor = navActive.copy(alpha = 0.15f)
                             )
                         )
 
@@ -379,20 +390,20 @@ fun MainAppCoordinator(
                         NavigationBarItem(
                             selected = currentRoute == "settings",
                             onClick = { navController.navigate("settings") { popUpTo("home") } },
-                            icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings", tint = if (currentRoute == "settings") Color(0xFF00F0FF) else Color(0xFF8E918F)) },
+                            icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings", tint = if (currentRoute == "settings") navActive else navInactive) },
                             label = {
                                 Text(
                                     text = LanguageUtils.getString("settings_tab", language),
-                                    fontWeight = if (currentRoute == "settings") FontWeight.Bold else FontWeight.Medium,
-                                    color = if (currentRoute == "settings") Color(0xFF00F0FF) else Color(0xFF8E918F),
-                                    fontSize = 11.sp,
+                                    style = AppTypography.navLabel,
+                                    fontWeight = if (currentRoute == "settings") FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (currentRoute == "settings") navActive else navInactive,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = Color(0xFF00F0FF).copy(alpha = 0.15f)
+                                indicatorColor = navActive.copy(alpha = 0.15f)
                             )
                         )
                     }
@@ -444,6 +455,15 @@ fun MainAppCoordinator(
                 )
             }
 
+            composable("themes") {
+                val activeThemeKey by viewModel.themeKey.collectAsState()
+                ThemesScreen(
+                    currentThemeKey = activeThemeKey,
+                    onSelectTheme = { key -> viewModel.updateTheme(key) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
             composable("settings") {
                 SettingsScreen(
                     viewModel = viewModel,
@@ -453,6 +473,7 @@ fun MainAppCoordinator(
                         navController.navigate(route)
                     },
                     onNavigateToAppVersion = { navController.navigate("app_version") },
+                    onNavigateToThemes = { navController.navigate("themes") },
                     onExportBackup = {
                         val fileName = "Forgot_App_Backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
                         createDocumentLauncher.launch(fileName)
@@ -472,6 +493,7 @@ fun MainAppCoordinator(
                         navController.navigate(route)
                     },
                     onNavigateToAppVersion = { navController.navigate("app_version") },
+                    onNavigateToThemes = { navController.navigate("themes") },
                     onExportBackup = {
                         val fileName = "Forgot_App_Backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
                         createDocumentLauncher.launch(fileName)
@@ -631,8 +653,8 @@ fun MainAppCoordinator(
                     .wrapContentHeight()
                     .testTag("quick_add_dialog"),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF1E2024),
-                border = BorderStroke(1.dp, Color(0xFF3B494B))
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
             ) {
                 Column(
                     modifier = Modifier
@@ -647,7 +669,7 @@ fun MainAppCoordinator(
                             .width(36.dp)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF3B494B))
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                     )
 
                     // Header Row
@@ -664,16 +686,16 @@ fun MainAppCoordinator(
                                 text = LanguageUtils.getString("quick_add", language),
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFF00F0FF).copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, Color(0xFF00F0FF).copy(alpha = 0.4f))
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
                             ) {
                                 Text(
                                     text = "NEW MEMORY",
-                                    color = Color(0xFF00F0FF),
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.8.sp,
@@ -686,14 +708,14 @@ fun MainAppCoordinator(
                             onClick = { showQuickAddDialog = false },
                             modifier = Modifier.size(30.dp)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF8E918F), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
 
                     Text(
                         text = "Select classification layer to capture into vault:",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF8E918F),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -716,8 +738,8 @@ fun MainAppCoordinator(
                                     .height(95.dp)
                                     .testTag("quick_add_category_${catItem.name.lowercase()}"),
                                 shape = RoundedCornerShape(14.dp),
-                                color = Color(0xFF282A2E),
-                                border = BorderStroke(1.dp, Color(0xFF3B494B))
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             ) {
                                 Column(
                                     modifier = Modifier

@@ -49,7 +49,7 @@ fun BannerAd(modifier: Modifier = Modifier) {
     ) {
         val widthDp = maxWidth.value.toInt().coerceAtLeast(1)
         val adSize = remember(activity, widthDp) {
-            AdSize.getLargeAnchoredAdaptiveBannerAdSize(activity, widthDp)
+            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
         }
         val adView = remember(activity, adSize, AdsConfig.bannerUnitId) {
             AdView(activity)
