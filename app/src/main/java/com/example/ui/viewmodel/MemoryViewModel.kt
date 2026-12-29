@@ -32,6 +32,7 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
     val archivedMemories: StateFlow<List<MemoryWithDetails>>
     val trashMemories: StateFlow<List<MemoryWithDetails>>
     val activeReminders: StateFlow<List<MemoryWithDetails>>
+    val inboxMemories: StateFlow<List<MemoryWithDetails>>
 
     val searchQuery = MutableStateFlow("")
     val selectedCategory = MutableStateFlow<String?>(null)
@@ -62,6 +63,17 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
         )
 
         activeReminders = repository.activeReminders.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+        inboxMemories = repository.activeMemories.map { list ->
+            list.filter {
+                it.memory.category.equals("Inbox", ignoreCase = true) ||
+                    it.memory.category.equals("Unsorted", ignoreCase = true)
+            }
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
@@ -245,6 +257,70 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
     fun updateMoneySettlement(moneyDetail: MoneyDetail, isPaid: Boolean) {
         viewModelScope.launch {
             repository.updateMoneyDetail(moneyDetail.copy(status = if (isPaid) "Returned" else "Pending"))
+        }
+    }
+
+    fun saveInstantCapture(
+        title: String,
+        description: String = "",
+        photoPath: String? = null,
+        voicePath: String? = null,
+        attachmentPaths: List<String> = emptyList(),
+        onSaved: (Int) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val allAttachments = buildList {
+                photoPath?.takeIf { it.isNotBlank() }?.let(::add)
+                attachmentPaths.filter { it.isNotBlank() }.forEach(::add)
+            }.distinct()
+            val memory = Memory(
+                title = title.trim().ifEmpty { defaultInstantTitle("Capture") },
+                description = description.trim(),
+                category = "Inbox",
+                priority = "Medium",
+                status = "Active",
+                photoPath = photoPath,
+                voicePath = voicePath,
+                attachmentPaths = allAttachments.joinToString("\n")
+            )
+            val saved = repository.saveMemoryWithDetails(memory, null)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(getApplication(), "Saved to Inbox", Toast.LENGTH_SHORT).show()
+                onSaved(saved.id)
+            }
+        }
+    }
+
+    fun saveQuickText(rawText: String, onSaved: (Int) -> Unit = {}): Boolean {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return false
+        val title = generateQuickTextTitle(trimmed)
+        saveInstantCapture(title = title, description = trimmed, onSaved = onSaved)
+        return true
+    }
+
+    fun organizeInboxMemory(memory: Memory, newCategory: String) {
+        viewModelScope.launch {
+            repository.updateMemory(
+                memory.copy(
+                    category = newCategory,
+                    updatedDate = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    companion object {
+        fun defaultInstantTitle(prefix: String, nowMs: Long = System.currentTimeMillis()): String {
+            val pattern = if (prefix.equals("Voice Note", ignoreCase = true)) "hh:mm a" else "dd MMM yyyy"
+            val stamp = java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(nowMs))
+            return "$prefix - $stamp"
+        }
+
+        fun generateQuickTextTitle(rawText: String, maxLen: Int = 40): String {
+            val firstLine = rawText.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+                ?: return defaultInstantTitle("Quick Note")
+            return if (firstLine.length <= maxLen) firstLine else firstLine.take(maxLen - 1).trimEnd() + "…"
         }
     }
 

@@ -50,6 +50,7 @@ fun HomeScreen(
 ) {
     val language by viewModel.language.collectAsState()
     val activeMemories by viewModel.activeMemories.collectAsState()
+    val inboxMemories by viewModel.inboxMemories.collectAsState()
     val reminders by viewModel.activeReminders.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val metrics = LocalResponsiveMetrics.current
@@ -308,6 +309,15 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            // 2b. Instant Capture Strip (Capture First, Organize Later)
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                InstantCaptureSection(
+                    viewModel = viewModel,
+                    inboxMemories = inboxMemories,
+                    onOpenMemory = onNavigateToDetail
+                )
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {

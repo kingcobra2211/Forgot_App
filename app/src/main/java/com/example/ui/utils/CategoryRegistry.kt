@@ -83,6 +83,9 @@ object CategoryRegistry {
 
     fun getCategoryItem(name: String): CategoryItem {
         val norm = name.lowercase().trim()
+        if (norm == "inbox" || norm == "unsorted") {
+            return CategoryItem("Inbox", Icons.Default.Inbox, Color(0xFF38BDF8), "Unsorted captures", "Organize later")
+        }
         val canonicalName = when (norm) {
             "notes", "note" -> "Notes"
             "credentials", "credential", "password", "passwords" -> "Credentials"
