@@ -10,6 +10,7 @@ import com.example.data.database.AppDatabase
 import com.example.data.model.*
 import com.example.data.repository.MemoryRepository
 import com.example.data.repository.ReminderScheduler
+import com.example.ui.utils.CategoryRegistry
 import com.example.ui.utils.LanguageUtils
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
@@ -106,7 +107,11 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
                 (memoryWithDetails.urlLink?.contains(query, ignoreCase = true) ?: false) ||
                 (memoryWithDetails.wishlistDetail?.productName?.contains(query, ignoreCase = true) ?: false)
 
-            val matchesCategory = category == null || memory.category.lowercase() == category.lowercase()
+            val matchesCategory = category == null ||
+                CategoryRegistry.getCategoryItem(memory.category).name.equals(
+                    CategoryRegistry.getCategoryItem(category).name,
+                    ignoreCase = true
+                )
             matchesQuery && matchesCategory
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -141,6 +146,31 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
             val updated = memory.copy(isDailyReminder = isDaily || memory.isDailyReminder)
             repository.updateMemory(updated)
             scheduleMemory(updated)
+        }
+    }
+
+    fun clearReminder(memory: Memory) {
+        viewModelScope.launch {
+            reminderScheduler.cancel(memory.id)
+            repository.updateMemory(
+                memory.copy(
+                    reminderDate = null,
+                    isDailyReminder = false,
+                    updatedDate = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun snoozeReminder(memory: Memory, durationMs: Long = 24 * 60 * 60 * 1000L) {
+        viewModelScope.launch {
+            val baseTime = maxOf(memory.reminderDate ?: System.currentTimeMillis(), System.currentTimeMillis())
+            val updated = memory.copy(
+                reminderDate = baseTime + durationMs,
+                updatedDate = System.currentTimeMillis()
+            )
+            repository.updateMemory(updated)
+            reminderScheduler.schedule(updated, isDaily = updated.isDailyReminder)
         }
     }
 

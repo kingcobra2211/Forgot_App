@@ -596,7 +596,7 @@ fun RememberScreen(
             // ==========================================
             // FLOW SECTION 3: DYNAMIC CATEGORY FIELDS
             // ==========================================
-            val isCustomCategory = category.lowercase() != "note"
+            val isCustomCategory = category.lowercase() !in listOf("note", "notes")
             AnimatedVisibility(
                 visible = isCustomCategory,
                 enter = expandVertically() + fadeIn(),
@@ -662,7 +662,7 @@ fun RememberScreen(
                                 OutlinedTextField(
                                     value = personPhone,
                                     onValueChange = { personPhone = it },
-                                    label = { Text("Phone Number *") },
+                                    label = { Text("Phone Number") },
                                     placeholder = { Text("+1 (555) 000-0000") },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                     modifier = Modifier.fillMaxWidth().testTag("people_phone_input"),
@@ -721,7 +721,7 @@ fun RememberScreen(
                                     OutlinedTextField(
                                         value = person,
                                         onValueChange = { person = it },
-                                        label = { Text("Counterparty Name *") },
+                                        label = { Text("Counterparty Name") },
                                         placeholder = { Text("Friend, Vendor...") },
                                         modifier = Modifier.weight(1.3f).testTag("money_person_input"),
                                         singleLine = true
@@ -729,7 +729,7 @@ fun RememberScreen(
                                     OutlinedTextField(
                                         value = amount,
                                         onValueChange = { amount = it },
-                                        label = { Text("Amount *") },
+                                        label = { Text("Amount") },
                                         placeholder = { Text("500") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         modifier = Modifier.weight(1f).testTag("money_amount_input"),
@@ -760,7 +760,7 @@ fun RememberScreen(
                                     OutlinedTextField(
                                         value = parkingFloor,
                                         onValueChange = { parkingFloor = it },
-                                        label = { Text("Floor / Level *") },
+                                        label = { Text("Floor / Level") },
                                         placeholder = { Text("B2, Level 3...") },
                                         modifier = Modifier.weight(1f).testTag("parking_floor_input"),
                                         singleLine = true
@@ -768,7 +768,7 @@ fun RememberScreen(
                                     OutlinedTextField(
                                         value = parkingSlot,
                                         onValueChange = { parkingSlot = it },
-                                        label = { Text("Bay / Slot *") },
+                                        label = { Text("Bay / Slot") },
                                         placeholder = { Text("P-402, 11...") },
                                         modifier = Modifier.weight(1f).testTag("parking_slot_input"),
                                         singleLine = true
@@ -779,7 +779,7 @@ fun RememberScreen(
                                 OutlinedTextField(
                                     value = docType,
                                     onValueChange = { docType = it },
-                                    label = { Text("Document Type *") },
+                                    label = { Text("Document Type") },
                                     placeholder = { Text("Passport, License, Aadhaar...") },
                                     modifier = Modifier.fillMaxWidth().testTag("doc_type_input"),
                                     singleLine = true
@@ -787,7 +787,7 @@ fun RememberScreen(
                                 OutlinedTextField(
                                     value = docNumber,
                                     onValueChange = { docNumber = it },
-                                    label = { Text("Document Number *") },
+                                    label = { Text("Document Number") },
                                     placeholder = { Text("AXX991823...") },
                                     modifier = Modifier.fillMaxWidth().testTag("doc_number_input"),
                                     singleLine = true
@@ -797,7 +797,7 @@ fun RememberScreen(
                                 OutlinedTextField(
                                     value = locationText,
                                     onValueChange = { locationText = it },
-                                    label = { Text("Address / GPS Location *") },
+                                    label = { Text("Address / GPS Location") },
                                     placeholder = { Text("Building, Street, Landmark...") },
                                     modifier = Modifier.fillMaxWidth().testTag("place_address_input"),
                                     singleLine = true
@@ -825,7 +825,7 @@ fun RememberScreen(
                                 OutlinedTextField(
                                     value = wishProduct,
                                     onValueChange = { wishProduct = it },
-                                    label = { Text("Product / Gift Idea *") },
+                                    label = { Text("Product / Gift Idea") },
                                     placeholder = { Text("Sony Headphones, Watch...") },
                                     modifier = Modifier.fillMaxWidth().testTag("wish_product_input"),
                                     singleLine = true
@@ -881,14 +881,22 @@ fun RememberScreen(
                                                 modifier = Modifier.padding(8.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
                                                     Checkbox(
                                                         checked = medicineDoseMorning,
                                                         onCheckedChange = { medicineDoseMorning = it },
                                                         modifier = Modifier.size(24.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Morning ☀️", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                                    Text(
+                                                        "Morning",
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
                                                 }
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 OutlinedButton(
@@ -927,14 +935,22 @@ fun RememberScreen(
                                                 modifier = Modifier.padding(8.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
                                                     Checkbox(
                                                         checked = medicineDoseAfternoon,
                                                         onCheckedChange = { medicineDoseAfternoon = it },
                                                         modifier = Modifier.size(24.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Afternoon 🌤️", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                                    Text(
+                                                        "Afternoon",
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
                                                 }
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 OutlinedButton(
@@ -973,14 +989,22 @@ fun RememberScreen(
                                                 modifier = Modifier.padding(8.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
                                                     Checkbox(
                                                         checked = medicineDoseNight,
                                                         onCheckedChange = { medicineDoseNight = it },
                                                         modifier = Modifier.size(24.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Night 🌙", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                                    Text(
+                                                        "Night",
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
                                                 }
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 OutlinedButton(
@@ -1916,39 +1940,27 @@ fun RememberScreen(
                             title = "Remember $category"
                         }
 
-                        // Input validations per category
+                        // Input validations per category (only genuinely mandatory fields block Save)
                         when (category.lowercase()) {
                             "money" -> {
-                                if (person.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please enter the counterparty name", Toast.LENGTH_SHORT).show()
-                                    return@Button
-                                }
                                 if (amount.trim().isNotEmpty() && amount.trim().toDoubleOrNull() == null) {
                                     Toast.makeText(context, "Please enter a valid numeric amount", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                             }
                             "vehicle", "parking" -> {
-                                if (parkingFloor.trim().isEmpty() && parkingSlot.trim().isEmpty() && vehicleName.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please provide vehicle name, floor, or slot details", Toast.LENGTH_SHORT).show()
-                                    return@Button
-                                }
-                            }
-                            "documents", "document" -> {
-                                if (docNumber.trim().isEmpty() && docType.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please enter the document details", Toast.LENGTH_SHORT).show()
+                                if (vehicleName.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please enter the vehicle name", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                             }
                             "credentials", "credential" -> {
-                                if (credentialUsername.trim().isEmpty() && credentialPassword.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please provide username or password details", Toast.LENGTH_SHORT).show()
+                                if (credentialUsername.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please enter the username or email", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
-                            }
-                            "people", "contacts" -> {
-                                if (personPhone.trim().isEmpty() && person.trim().isEmpty()) {
-                                    Toast.makeText(context, "Please enter person name or phone number", Toast.LENGTH_SHORT).show()
+                                if (credentialPassword.trim().isEmpty()) {
+                                    Toast.makeText(context, "Please enter the password or secret", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                             }
@@ -1974,7 +1986,14 @@ fun RememberScreen(
                             category = category,
                             createdDate = existingMemory?.createdDate ?: System.currentTimeMillis(),
                             updatedDate = System.currentTimeMillis(),
-                            reminderDate = reminderTimestamp,
+                            reminderDate = if (category.equals("Medicine", ignoreCase = true)) {
+                                listOfNotNull(
+                                    if (medicineDoseMorning) com.example.data.repository.ReminderScheduler.nextDailyTime(morningTime) else null,
+                                    if (medicineDoseAfternoon) com.example.data.repository.ReminderScheduler.nextDailyTime(afternoonTime) else null,
+                                    if (medicineDoseNight) com.example.data.repository.ReminderScheduler.nextDailyTime(nightTime) else null
+                                ).minOrNull() ?: reminderTimestamp
+                            } else reminderTimestamp,
+                            isDailyReminder = isDailyReminder,
                             priority = priority,
                             status = existingMemory?.status ?: "Active",
                             location = if (category.lowercase() in listOf("parking", "vehicle", "place", "places", "people", "contacts")) (locationText.trim().ifEmpty { personAddress.trim() }).ifEmpty { null } else null,

@@ -451,10 +451,10 @@ fun RemindersScreen(
                                 viewModel.saveMemory(memory, updatedDetail)
                             },
                             onSnoozeReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = (memory.reminderDate ?: System.currentTimeMillis()) + 24 * 60 * 60 * 1000L))
+                                viewModel.snoozeReminder(memory)
                             },
                             onClearReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = null))
+                                viewModel.clearReminder(memory)
                             }
                         )
                     }
@@ -522,10 +522,10 @@ fun RemindersScreen(
                                 viewModel.saveMemory(memory, updatedDetail)
                             },
                             onSnoozeReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = (memory.reminderDate ?: System.currentTimeMillis()) + 24 * 60 * 60 * 1000L))
+                                viewModel.snoozeReminder(memory)
                             },
                             onClearReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = null))
+                                viewModel.clearReminder(memory)
                             }
                         )
                     }
@@ -593,10 +593,10 @@ fun RemindersScreen(
                                 viewModel.saveMemory(memory, updatedDetail)
                             },
                             onSnoozeReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = (memory.reminderDate ?: System.currentTimeMillis()) + 24 * 60 * 60 * 1000L))
+                                viewModel.snoozeReminder(memory)
                             },
                             onClearReminder = {
-                                viewModel.updateMemory(memory.copy(reminderDate = null))
+                                viewModel.clearReminder(memory)
                             }
                         )
                     }

@@ -484,59 +484,67 @@ fun MemoryCard(
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                            .padding(12.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Daily Doses:",
+                            text = "Doses:",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
-                        
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Icon(
                                 imageVector = if (memoryWithDetails.medicineDoseMorning) Icons.Default.LightMode else Icons.Outlined.LightMode,
                                 contentDescription = "Morning Dose",
                                 tint = if (memoryWithDetails.medicineDoseMorning) Color(0xFFFFA726) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "Morning",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (memoryWithDetails.medicineDoseMorning) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                fontWeight = if (memoryWithDetails.medicineDoseMorning) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (memoryWithDetails.medicineDoseMorning) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Icon(
                                 imageVector = if (memoryWithDetails.medicineDoseAfternoon) Icons.Default.WbSunny else Icons.Outlined.WbSunny,
                                 contentDescription = "Afternoon Dose",
                                 tint = if (memoryWithDetails.medicineDoseAfternoon) Color(0xFFF57C00) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "Noon",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (memoryWithDetails.medicineDoseAfternoon) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                fontWeight = if (memoryWithDetails.medicineDoseAfternoon) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (memoryWithDetails.medicineDoseAfternoon) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Icon(
                                 imageVector = if (memoryWithDetails.medicineDoseNight) Icons.Default.NightlightRound else Icons.Outlined.NightlightRound,
                                 contentDescription = "Night Dose",
                                 tint = if (memoryWithDetails.medicineDoseNight) Color(0xFF5C6BC0) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "Night",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (memoryWithDetails.medicineDoseNight) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                fontWeight = if (memoryWithDetails.medicineDoseNight) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (memoryWithDetails.medicineDoseNight) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

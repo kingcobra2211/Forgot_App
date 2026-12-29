@@ -65,9 +65,9 @@ fun HomeScreen(
         }
     }
 
-    // Calculate dynamically sorted categories based on frequency of usage
+    // Calculate dynamically sorted categories based on frequency of usage (alias-aware)
     val categoryUsageCounts = remember(activeMemories) {
-        activeMemories.groupBy { it.memory.category }.mapValues { it.value.size }
+        activeMemories.groupBy { CategoryRegistry.getCategoryItem(it.memory.category).name }.mapValues { it.value.size }
     }
     val sortedCategories = remember(categoryUsageCounts) {
         CategoryRegistry.categories.sortedByDescending { categoryUsageCounts[it.name] ?: 0 }
@@ -685,7 +685,10 @@ fun HomeScreen(
 
             // Apply filter logic
             val filteredUnpinned = if (selectedCategory != null) {
-                unpinnedMemories.filter { it.memory.category.lowercase() == selectedCategory!!.lowercase() }
+                val targetCanonical = CategoryRegistry.getCategoryItem(selectedCategory!!).name
+                unpinnedMemories.filter {
+                    CategoryRegistry.getCategoryItem(it.memory.category).name.equals(targetCanonical, ignoreCase = true)
+                }
             } else {
                 unpinnedMemories
             }
