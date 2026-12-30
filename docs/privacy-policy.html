@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Forgot App</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #171e26;
+      --border: #263340;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+      --accent: #38e8b8;
+      --warn: #fbbf24;
+      --link: #5eead4;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --border: #d0d7de;
+        --text: #1f2328;
+        --muted: #57606a;
+        --accent: #0f766e;
+        --warn: #b45309;
+        --link: #0f766e;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px 56px;
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      line-height: 1.25;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .meta strong {
+      color: var(--text);
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 8px 0 12px;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin: 12px 0;
+      font-size: 0.94rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: rgba(127, 127, 127, 0.14);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 600px) {
+      header, section {
+        padding: 18px 16px;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Privacy Policy for Forgot App</h1>
+      <p class="subtitle">Save it once. Forget nothing.</p>
+      <div class="meta">
+        <span><strong>Application:</strong> Forgot (<code>com.forgot.app</code>)</span>
+        <span><strong>Developer:</strong> Kudikala Vamshi</span>
+        <span><strong>Effective Date:</strong> December 30, 2026</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Overview</h2>
+      <p>
+        This Privacy Policy explains how the <strong>Forgot</strong> Android application
+        (<code>com.forgot.app</code>) handles information when you use the app. Forgot is designed as a
+        local-first personal memory, reminder, and quick-capture app.
+      </p>
+      <p>
+        We do <strong>not</strong> operate a cloud server for your memories, and we do <strong>not</strong>
+        create user accounts or upload your personal notes, photos, voice recordings, or documents to our servers.
+        However, the app uses two external services: <strong>Google Mobile Ads (AdMob) with Google UMP consent</strong>
+        for the Home Screen banner ad, and the <strong>GitHub API</strong> to check for app updates.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Data Stored Locally on Your Device</h2>
+      <p>All content you save in Forgot is stored locally in the app’s private device storage:</p>
+      <ul>
+        <li>
+          <strong>Memories &amp; Structured Records:</strong> Titles, descriptions, categories
+          (<em>Notes, Credentials, Vehicle, Medicine, Money, Places, Documents, People, Wishlist</em>, and
+          <em>Inbox / Instant Capture</em>), priorities, pin/favorite/archive/trash states, and timestamps are stored
+          in a local Room (SQLite) database.
+        </li>
+        <li>
+          <strong>Reminders &amp; Schedules:</strong> One-time reminders, daily recurring reminders, and
+          multi-dose medicine schedules (morning, afternoon, night) are stored locally and scheduled using
+          Android’s <code>AlarmManager</code>.
+        </li>
+        <li>
+          <strong>Photos, Gallery Images &amp; Documents:</strong> Images captured with the camera, images selected
+          from your gallery via Android’s Photo Picker, and attached files are copied into app-private storage
+          (<code>filesDir/attachments/</code>) so they remain accessible offline and after restarts.
+        </li>
+        <li>
+          <strong>Voice Recordings:</strong> Audio notes recorded through the app are saved locally in app-private
+          storage as <code>.m4a</code> (MPEG-4 / AAC) files along with duration and file-size metadata.
+        </li>
+        <li>
+          <strong>App Preferences:</strong> Display theme, language selection (English/Telugu), and update-check
+          preferences are saved locally on the device.
+        </li>
+      </ul>
+      <div class="callout">
+        <strong>Important Security Notice:</strong> The local SQLite database, attachment files, and manually exported
+        JSON backup files are <strong>not currently encrypted</strong> by Forgot. Please avoid storing unencrypted
+        high-risk secrets if your device is shared or unlocked, and protect any backup file you export.
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Permissions Used &amp; Why</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Permission</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>CAMERA</code></td>
+              <td>Requested only when you tap to capture a photo (Instant Capture or memory attachment).</td>
+            </tr>
+            <tr>
+              <td><code>RECORD_AUDIO</code></td>
+              <td>Requested only when you tap to record a voice note. Recordings stay on your device.</td>
+            </tr>
+            <tr>
+              <td><code>POST_NOTIFICATIONS</code></td>
+              <td>Used on Android 13+ to deliver memory and medicine reminder notifications.</td>
+            </tr>
+            <tr>
+              <td><code>SCHEDULE_EXACT_ALARM</code></td>
+              <td>Used to trigger reminders at the exact times you schedule.</td>
+            </tr>
+            <tr>
+              <td><code>RECEIVE_BOOT_COMPLETED</code></td>
+              <td>Used to restore your scheduled reminder alarms after a device reboot or app update.</td>
+            </tr>
+            <tr>
+              <td><code>VIBRATE</code></td>
+              <td>Allows reminder notifications to vibrate on supported devices.</td>
+            </tr>
+            <tr>
+              <td><code>INTERNET</code></td>
+              <td>Used solely to load Home Screen banner ads (Google Mobile Ads / UMP) and check GitHub Releases for app updates.</td>
+            </tr>
+            <tr>
+              <td><code>REQUEST_INSTALL_PACKAGES</code></td>
+              <td>Allows optional installation of downloaded app updates from GitHub Releases when initiated by you.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top: 12px;">
+        Gallery selection uses Android’s system <strong>Photo Picker</strong>, so Forgot does not request broad
+        access to your entire photo library.
+      </p>
+    </section>
+
+    <section>
+      <h2>4. Manual Backups &amp; Android Auto Backup</h2>
+      <ul>
+        <li>
+          <strong>Android Auto Backup Disabled:</strong> Cloud backup and device-transfer auto-backup are explicitly
+          disabled (<code>android:allowBackup="false"</code>).
+        </li>
+        <li>
+          <strong>Manual JSON Export / Restore:</strong> You may export or restore a backup file through Android’s
+          Storage Access Framework (Settings → Backup). Exported <code>.json</code> files contain your memories and
+          base64-encoded attachments and are <strong>not encrypted</strong>. Store them safely.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Advertising &amp; Consent (Google AdMob &amp; UMP)</h2>
+      <p>
+        Forgot displays a single banner advertisement on the <strong>Home Screen</strong> using the
+        <strong>Google Mobile Ads Next-Gen SDK</strong>. There are no interstitial, rewarded, or native ads, and no
+        ads appear inside memory details, forms, or settings.
+      </p>
+      <ul>
+        <li>
+          <strong>Data Collected by Google:</strong> When ads are requested, Google may automatically collect and
+          process information such as your device’s IP address (which may indicate approximate region), advertising
+          or device identifiers, ad interaction events, and diagnostic/performance data for ad delivery, analytics,
+          and fraud prevention.
+        </li>
+        <li>
+          <strong>No Memory Data Shared with Ads:</strong> Forgot <strong>never</strong> includes your memories,
+          notes, titles, credentials, photos, voice recordings, or attachments in any ad request.
+        </li>
+        <li>
+          <strong>Consent Management (UMP):</strong> Forgot uses Google’s <strong>User Messaging Platform (UMP)</strong>
+          SDK to request consent where required by applicable privacy laws (such as in the EEA and UK). When consent
+          options apply, you can review or update your choice at any time inside
+          <strong>Settings → Ad privacy choices</strong>.
+        </li>
+      </ul>
+      <p>
+        Learn more about how Google handles data in advertising:
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>
+        and
+        <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">How Google Uses Advertising Data</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>6. App Update Checks (GitHub)</h2>
+      <p>
+        Forgot checks the public GitHub Releases API (<code>https://api.github.com/</code>) for the
+        <code>Forgot_App_Latest_Versions</code> repository to notify you when a newer version of the app is
+        available. This request retrieves public release metadata only and never transmits your memories, media, or
+        account information.
+      </p>
+      <p>
+        GitHub may log standard HTTP request metadata (such as IP address) under its own
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>7. Data Retention &amp; Deletion</h2>
+      <ul>
+        <li>
+          <strong>Active &amp; Archived Memories:</strong> Retained on your device until you move them to Trash or
+          delete them.
+        </li>
+        <li>
+          <strong>Trash Auto-Cleanup:</strong> Items placed in Trash are automatically deleted permanently after
+          <strong>30 days</strong>, along with any unreferenced attachment files in app-private storage.
+        </li>
+        <li>
+          <strong>Immediate Deletion:</strong> You can permanently delete individual memories, empty Trash, clear
+          the app’s storage in Android Settings, or uninstall Forgot to remove all local app data.
+        </li>
+        <li>
+          <strong>Exported Backups &amp; Shared Files:</strong> Any backup <code>.json</code> file you exported or
+          attachment you manually shared with another app remains where you saved/shared it until you delete it.
+        </li>
+        <li>
+          <strong>Third-Party Data:</strong> Data processed by Google AdMob or GitHub is governed by those providers’
+          respective retention policies.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>8. Children’s Privacy</h2>
+      <p>
+        Forgot is not directed to children under the age of 13. We do not knowingly collect personal information
+        from children. If you believe a child has submitted personal data through a third-party service integrated
+        in the app, please contact us using the details below.
+      </p>
+    </section>
+
+    <section>
+      <h2>9. Changes to This Policy</h2>
+      <p>
+        We may update this Privacy Policy as the app evolves (for example, if we add encryption, cloud sync, or new
+        features). Any updates will be published at this same page with a revised Effective Date.
+      </p>
+    </section>
+
+    <section>
+      <h2>10. Developer Contact</h2>
+      <p>
+        If you have questions, privacy concerns, or feedback regarding Forgot App, please contact the developer:
+      </p>
+      <ul>
+        <li><strong>Developer:</strong> Kudikala Vamshi</li>
+        <li><strong>App Package:</strong> <code>com.forgot.app</code></li>
+        <li>
+          <strong>Support / Privacy Inquiries:</strong>
+          <a href="https://github.com/kingcobra2211/Forgot_App/issues" target="_blank" rel="noopener noreferrer">
+            github.com/kingcobra2211/Forgot_App/issues
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      &copy; 2026 Forgot App &mdash; Kudikala Vamshi. All rights reserved.
+    </footer>
+  </main>
+</body>
+</html>
