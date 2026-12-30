@@ -58,6 +58,7 @@ fun SettingsScreen(
     onNavigateToRemember: (memoryId: Int?, category: String?) -> Unit,
     onNavigateToAppVersion: () -> Unit,
     onNavigateToThemes: () -> Unit = {},
+    onNavigateToClassification: (String) -> Unit = {},
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
@@ -245,66 +246,145 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = VaultBorder)
 
-                    // Category Distribution
+                    // Category Distribution (all existing classifications + Instant Capture, clickable)
                     Text(
-                        "CLASSIFICATION DISTRIBUTION",
+                        "CLASSIFICATION",
                         style = AppTypography.sectionOverline,
                         color = mutedText
                     )
 
-                    val distributionRows = CategoryRegistry.categories.mapNotNull { catItem ->
-                        val count = (activeMemories + archivedMemories).count {
-                            CategoryRegistry.getCategoryItem(it.memory.category).name.equals(catItem.name, ignoreCase = true)
-                        }
-                        if (count > 0) catItem to count else null
+                    val allTelemetryMemories = activeMemories + archivedMemories
+                    val instantCaptureCount = allTelemetryMemories.count {
+                        MemoryViewModel.isInstantCapture(it.memory)
                     }
-                    if (distributionRows.isEmpty()) {
-                        Text(
-                            text = "No active records yet.",
-                            color = mutedText,
-                            fontSize = 12.sp
-                        )
-                    } else {
-                        distributionRows.forEach { (catItem, count) ->
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CategoryRegistry.categories.forEach { catItem ->
+                            val count = allTelemetryMemories.count {
+                                !MemoryViewModel.isInstantCapture(it.memory) &&
+                                    CategoryRegistry.getCategoryItem(it.memory.category).name.equals(catItem.name, ignoreCase = true)
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onNavigateToClassification(catItem.name) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = VaultSurfaceHigh.copy(alpha = 0.5f),
+                                border = BorderStroke(1.dp, VaultBorder)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(catItem.color.copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = catItem.icon,
+                                                contentDescription = catItem.name,
+                                                tint = catItem.color,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = LanguageUtils.getString(catItem.name, language),
+                                            color = onSurfaceText,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "($count)",
+                                            color = mutedText,
+                                            fontSize = 12.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.ChevronRight,
+                                            contentDescription = "Open ${catItem.name}",
+                                            tint = mutedText,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Separate Instant Capture classification entry
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToClassification(MemoryViewModel.INSTANT_CAPTURE_CLASSIFICATION) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = CyberBlue.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, CyberBlue.copy(alpha = 0.45f))
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 2.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(catItem.color.copy(alpha = 0.15f)),
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(CyberBlue.copy(alpha = 0.18f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = catItem.icon,
-                                            contentDescription = catItem.name,
-                                            tint = catItem.color,
-                                            modifier = Modifier.size(11.dp)
+                                            imageVector = Icons.Default.Bolt,
+                                            contentDescription = "Instant Capture",
+                                            tint = CyberBlue,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                     Text(
-                                        text = LanguageUtils.getString(catItem.name, language),
-                                        color = onSurfaceText,
+                                        text = MemoryViewModel.INSTANT_CAPTURE_CLASSIFICATION,
+                                        color = CyberBlue,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Text(
-                                    text = "$count ${if (count == 1) "record" else "records"}",
-                                    color = mutedText,
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "($instantCaptureCount)",
+                                        color = CyberBlue,
+                                        fontSize = 12.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = "Open Instant Capture",
+                                        tint = CyberBlue,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }

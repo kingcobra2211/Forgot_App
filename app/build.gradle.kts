@@ -1,4 +1,5 @@
 // import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -17,8 +18,8 @@ android {
     applicationId = "com.forgot.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3  //2
-    versionName = "1.2"  //"1.1"
+    versionCode = 5  // v1.2 was 3; debug 1.3-debug was 4
+    versionName = "1.3"  // v1.2 was "1.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
@@ -41,13 +42,27 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      val localProps = Properties().apply {
+        val localFile = rootProject.file("local.properties")
+        if (localFile.exists()) {
+          localFile.inputStream().use { load(it) }
+        }
+      }
       val releaseAppId = providers.gradleProperty("ADMOB_APP_ID")
-        .orElse(providers.provider { System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713" })
+        .orElse(providers.provider {
+          localProps.getProperty("ADMOB_APP_ID")
+            ?: System.getenv("ADMOB_APP_ID")
+            ?: "ca-app-pub-3940256099942544~3347511713"
+        })
         .get()
       manifestPlaceholders["admobAppId"] = releaseAppId
       buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAppId\"")
       val releaseBannerId = providers.gradleProperty("ADMOB_BANNER_AD_UNIT_ID")
-        .orElse(providers.provider { System.getenv("ADMOB_BANNER_AD_UNIT_ID") ?: "" })
+        .orElse(providers.provider {
+          localProps.getProperty("ADMOB_BANNER_AD_UNIT_ID")
+            ?: System.getenv("ADMOB_BANNER_AD_UNIT_ID")
+            ?: ""
+        })
         .get()
       buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$releaseBannerId\"")
       // Only apply release signing when STORE_PASSWORD and KEY_PASSWORD are provided
@@ -82,7 +97,7 @@ ksp {
 androidComponents {
   onVariants(selector().withBuildType("debug")) { variant ->
     variant.outputs.forEach { output ->
-      output.versionCode.set(4)
+      output.versionCode.set(5)
       output.versionName.set("1.3-debug")
     }
   }

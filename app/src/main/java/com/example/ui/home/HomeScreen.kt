@@ -311,15 +311,6 @@ fun HomeScreen(
                 }
             }
 
-            // 2b. Instant Capture Strip (Capture First, Organize Later)
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                InstantCaptureSection(
-                    viewModel = viewModel,
-                    inboxMemories = inboxMemories,
-                    onOpenMemory = onNavigateToDetail
-                )
-            }
-
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Surface(
                     onClick = onNavigateToSearch,
@@ -462,6 +453,15 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            // 2b. NEW: Instant Capture Section (matches reference image placement)
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                InstantCaptureSection(
+                    viewModel = viewModel,
+                    inboxMemories = inboxMemories,
+                    onOpenMemory = onNavigateToDetail
+                )
             }
 
             // 3. PRIORITIZED SECTION: Upcoming Reminders

@@ -291,10 +291,14 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun saveQuickText(rawText: String, onSaved: (Int) -> Unit = {}): Boolean {
+    fun saveQuickText(
+        rawText: String,
+        customTitle: String = "",
+        onSaved: (Int) -> Unit = {}
+    ): Boolean {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return false
-        val title = generateQuickTextTitle(trimmed)
+        val title = customTitle.trim().ifEmpty { generateQuickTextTitle(trimmed) }
         saveInstantCapture(title = title, description = trimmed, onSaved = onSaved)
         return true
     }
@@ -311,16 +315,40 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     companion object {
+        const val INSTANT_CAPTURE_CLASSIFICATION = "Instant Capture"
+
         fun defaultInstantTitle(prefix: String, nowMs: Long = System.currentTimeMillis()): String {
-            val pattern = if (prefix.equals("Voice Note", ignoreCase = true)) "hh:mm a" else "dd MMM yyyy"
-            val stamp = java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(nowMs))
+            val stamp = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
+                .format(java.util.Date(nowMs))
             return "$prefix - $stamp"
+        }
+
+        fun resolveInstantTitle(
+            customTitle: String,
+            fallbackPrefix: String,
+            nowMs: Long = System.currentTimeMillis()
+        ): String {
+            val trimmed = customTitle.trim()
+            return if (trimmed.isNotEmpty()) trimmed else defaultInstantTitle(fallbackPrefix, nowMs)
         }
 
         fun generateQuickTextTitle(rawText: String, maxLen: Int = 40): String {
             val firstLine = rawText.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                ?: return defaultInstantTitle("Quick Note")
+                ?: return defaultInstantTitle("Quick Text")
             return if (firstLine.length <= maxLen) firstLine else firstLine.take(maxLen - 1).trimEnd() + "…"
+        }
+
+        fun isInstantCapture(memory: Memory): Boolean {
+            return CategoryRegistry.getCategoryItem(memory.category).name.equals("Inbox", ignoreCase = true)
+        }
+
+        fun detectInstantCaptureType(memory: Memory): String {
+            return when {
+                !memory.voicePath.isNullOrBlank() -> "Voice"
+                !memory.photoPath.isNullOrBlank() && memory.photoPath.contains("gallery_", ignoreCase = true) -> "Gallery"
+                !memory.photoPath.isNullOrBlank() -> "Photo"
+                else -> "Quick Text"
+            }
         }
     }
 

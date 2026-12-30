@@ -60,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.detail.MemoryDetailScreen
 import com.example.ui.home.HomeScreen
+import com.example.ui.profile.ClassificationMemoriesScreen
 import com.example.ui.profile.SettingsScreen
 import com.example.ui.remember.RememberScreen
 import com.example.ui.reminders.RemindersScreen
@@ -474,6 +475,9 @@ fun MainAppCoordinator(
                     },
                     onNavigateToAppVersion = { navController.navigate("app_version") },
                     onNavigateToThemes = { navController.navigate("themes") },
+                    onNavigateToClassification = { name ->
+                        navController.navigate("classification?category=${Uri.encode(name)}")
+                    },
                     onExportBackup = {
                         val fileName = "Forgot_App_Backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
                         createDocumentLauncher.launch(fileName)
@@ -494,6 +498,9 @@ fun MainAppCoordinator(
                     },
                     onNavigateToAppVersion = { navController.navigate("app_version") },
                     onNavigateToThemes = { navController.navigate("themes") },
+                    onNavigateToClassification = { name ->
+                        navController.navigate("classification?category=${Uri.encode(name)}")
+                    },
                     onExportBackup = {
                         val fileName = "Forgot_App_Backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
                         createDocumentLauncher.launch(fileName)
@@ -501,6 +508,19 @@ fun MainAppCoordinator(
                     onImportBackup = {
                         openDocumentLauncher.launch(arrayOf("application/json"))
                     }
+                )
+            }
+
+            composable(
+                route = "classification?category={category}",
+                arguments = listOf(navArgument("category") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val category = backStackEntry.arguments?.getString("category") ?: MemoryViewModel.INSTANT_CAPTURE_CLASSIFICATION
+                ClassificationMemoriesScreen(
+                    classification = category,
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDetail = { id -> navController.navigate("detail?memoryId=$id") }
                 )
             }
 

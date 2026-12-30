@@ -17,3 +17,10 @@ local.properties
 .env
 *.log
 debug.keystore
+forgot-upload-key
+*.jks
+*.keystore
+backups/
+screenshots/
+*.apk
+app/release/

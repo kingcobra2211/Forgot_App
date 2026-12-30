@@ -1,6 +1,7 @@
 package com.example.ads
 
 import android.app.Activity
+import android.util.Log
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -58,12 +59,24 @@ fun BannerAd(modifier: Modifier = Modifier) {
 
         LaunchedEffect(adView) {
             val request = BannerAdRequest.Builder(AdsConfig.bannerUnitId, adSize).build()
+            Log.i("ForgotAds", "Banner request started (unit=${AdsConfig.bannerUnitId}, size=${adSize.width}x${adSize.height})")
             adView.loadAd(request, object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) {
+                    val info = ad.getResponseInfo()
+                    Log.i(
+                        "ForgotAds",
+                        "Banner loaded (responseId=${info?.responseId}, info=$info)"
+                    )
                     isLoaded = true
                 }
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
+                    val info = adError.responseInfo
+                    Log.w(
+                        "ForgotAds",
+                        "Banner failed (code=${adError.code}, message=${adError.message}, " +
+                            "responseId=${info?.responseId}, error=$adError, info=$info)"
+                    )
                     isLoaded = false
                 }
             })
